@@ -1,0 +1,47 @@
+
+{
+  "version": "1.0",
+  "categories": [
+    {
+      "id": "meme",
+      "name": "Meme Games",
+      "icon": "😂"
+    },
+    {
+      "id": "funny",
+      "name": "Funny Games",
+      "icon": "🤣"
+    },
+    {
+      "id": "trending",
+      "name": "Trending",
+      "icon": "🔥"
+    },
+    {
+      "id": "arcade",
+      "name": "Arcade",
+      "icon": "👾"
+    },
+    {
+      "id": "action",
+      "name": "Action",
+      "icon": "⚔️"
+    },
+    {
+      "id": "puzzle",
+      "name": "Puzzle",
+      "icon": "🧩"
+    },
+    {
+      "id": "racing",
+      "name": "Racing",
+      "icon": "🏎️"
+    },
+    {
+      "id": "sports",
+      "name": "Sports",
+      "icon": "⚽"
+    }
+  ],
+  "games": []
+}
