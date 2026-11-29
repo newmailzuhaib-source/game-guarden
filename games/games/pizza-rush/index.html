@@ -1,364 +1,2795 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pizza Rush! - Tycoon Empire</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-        }
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: 'Fredoka', sans-serif;
-            background-color: #1c1917;
-            touch-action: none;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-        .hud-pill {
-            background: rgba(255, 251, 235, 0.96);
-            border: 3px solid #92400e;
-            box-shadow: 0 4px 0 #78350f, 0 8px 16px rgba(0, 0, 0, 0.28);
-        }
-        .action-btn {
-            transition: transform 0.08s ease;
-        }
-        .action-btn:active {
-            transform: translateY(3px);
-        }
-        @keyframes pulseGold {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), 0 4px 0 #78350f; }
-            50% { box-shadow: 0 0 18px 6px rgba(250, 204, 21, 0.9), 0 4px 0 #78350f; }
-        }
-        .spin-ready {
-            animation: pulseGold 1.4s infinite;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Pizza Rush! - Tycoon Empire</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1a120b;
+    touch-action: none;
+    position: fixed;
+    inset: 0;
+  }
+  #gameCanvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+    z-index: 1;
+  }
+  #uiLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .topBar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hudGroup {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pill {
+    pointer-events: auto;
+    background: rgba(24, 18, 14, 0.9);
+    border: 2.5px solid #f59e0b;
+    border-radius: 999px;
+    padding: 7px 14px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .cashPill {
+    border-color: #22c55e;
+    color: #86efac;
+    font-size: 18px;
+  }
+  .gemPill {
+    border-color: #38bdf8;
+    color: #7dd3fc;
+  }
+  .levelBox {
+    pointer-events: auto;
+    background: rgba(24, 18, 14, 0.9);
+    border: 2.5px solid #a855f7;
+    border-radius: 16px;
+    padding: 6px 12px;
+    color: #fff;
+    min-width: 140px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .levelTop {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+    color: #e9d5ff;
+    margin-bottom: 4px;
+  }
+  .xpTrack {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .xpFill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #a855f7, #ec4899);
+    transition: width 0.2s ease;
+  }
+  .btn {
+    pointer-events: auto;
+    cursor: pointer;
+    border: none;
+    border-radius: 14px;
+    padding: 9px 13px;
+    font-weight: 900;
+    font-size: 14px;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    transition: transform 0.08s ease;
+    position: relative;
+  }
+  .btn:active {
+    transform: translateY(2px);
+  }
+  .btnHr { background: linear-gradient(180deg, #f97316, #c2410c); border: 2px solid #fdba74; }
+  .btnStore { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border: 2px solid #93c5fd; }
+  .btnSpin { background: linear-gradient(180deg, #eab308, #a16207); border: 2px solid #fef08a; color: #1c1917; }
+  .btnSkin { background: linear-gradient(180deg, #ec4899, #be185d); border: 2px solid #f9a8d4; }
+  .btnAudio { background: linear-gradient(180deg, #334155, #1e293b); border: 2px solid #94a3b8; }
+  .btnHelp { background: linear-gradient(180deg, #10b981, #047857); border: 2px solid #6ee7b7; }
+  .badgeDot {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+  }
+  .questBanner {
+    pointer-events: auto;
+    align-self: flex-start;
+    margin-top: 8px;
+    background: rgba(24, 18, 14, 0.92);
+    border: 2px solid #fbbf24;
+    border-radius: 14px;
+    padding: 8px 14px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    max-width: 92vw;
+  }
+  .questTitle {
+    font-size: 11px;
+    font-weight: 900;
+    color: #fbbf24;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .questDesc {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fef3c7;
+  }
+  .questReward {
+    background: #16a34a;
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 4px 9px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .comboBanner {
+    align-self: center;
+    margin-top: 6px;
+    background: linear-gradient(90deg, #dc2626, #f59e0b, #dc2626);
+    border: 2.5px solid #fef08a;
+    border-radius: 999px;
+    padding: 6px 18px;
+    color: #fff;
+    font-weight: 900;
+    font-size: 16px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.7);
+    display: none;
+  }
+  .bottomRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+  }
+  .controlHint {
+    background: rgba(20, 15, 12, 0.8);
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    color: #e7e5e4;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 12px;
+  }
+  .modalBackdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 8, 6, 0.78);
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    pointer-events: auto;
+  }
+  .modalBackdrop.open {
+    display: flex;
+  }
+  .modalCard {
+    background: #1f1712;
+    border: 3px solid #f59e0b;
+    border-radius: 22px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    color: #fff;
+  }
+  .modalHeader {
+    background: #2c2018;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #443124;
+  }
+  .modalHeader h2 {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fbbf24;
+  }
+  .closeBtn {
+    background: #dc2626;
+    border: 2px solid #fca5a5;
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .modalBody {
+    padding: 14px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    touch-action: pan-y;
+  }
+  .upgradeCard {
+    background: #2b2019;
+    border: 2px solid #4b382a;
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .upgradeInfo h3 {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fef3c7;
+    margin-bottom: 3px;
+  }
+  .upgradeInfo p {
+    font-size: 13px;
+    color: #d6d3d1;
+    line-height: 1.35;
+  }
+  .buyBtn {
+    background: linear-gradient(180deg, #22c55e, #15803d);
+    border: 2px solid #86efac;
+    color: #fff;
+    font-weight: 900;
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    min-width: 104px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .buyBtn:disabled {
+    background: #3f3f46;
+    border-color: #71717a;
+    color: #a1a1aa;
+    cursor: not-allowed;
+  }
+  .buyBtn.activeStore {
+    background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+    border-color: #93c5fd;
+  }
+  .wheelBox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+  }
+  #wheelCanvas {
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    border: 5px solid #fbbf24;
+    box-shadow: 0 0 25px rgba(251, 191, 36, 0.45);
+  }
+  @media (max-width: 600px) {
+    .pill { font-size: 14px; padding: 6px 10px; }
+    .cashPill { font-size: 16px; }
+    .btn { font-size: 13px; padding: 8px 10px; }
+    .controlHint { display: none; }
+  }
+</style>
 </head>
 <body>
-    <canvas id="gameCanvas"></canvas>
 
-    <!-- Top HUD Bar -->
-    <div class="fixed top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-20">
-        <!-- Left: Cash & Store Info -->
-        <div class="flex items-center gap-2 pointer-events-auto">
-            <div class="hud-pill rounded-2xl px-3.5 py-1.5 flex items-center gap-2">
-                <span class="text-2xl">💵</span>
-                <span id="cashDisplay" class="text-lg sm:text-2xl font-bold text-emerald-700">$150</span>
-            </div>
-            <div class="hud-pill rounded-2xl px-3 py-1.5 hidden sm:flex items-center gap-2">
-                <span id="storeIcon" class="text-xl">🗽</span>
-                <div>
-                    <div id="storeName" class="text-xs font-bold text-amber-950 leading-tight">New York</div>
-                    <div id="storeMult" class="text-[11px] font-bold text-orange-600 leading-tight">1.0x Profit</div>
-                </div>
-            </div>
-        </div>
+<canvas id="gameCanvas"></canvas>
 
-        <!-- Center: Rank & XP -->
-        <div class="hud-pill rounded-2xl px-3.5 py-1.5 hidden xl:flex items-center gap-2.5">
-            <span class="text-xl">👨‍🍳</span>
-            <div class="w-36">
-                <div class="flex justify-between text-xs font-bold text-amber-950">
-                    <span id="levelTitle">LVL 1 • Rookie</span>
-                    <span id="servedDisplay">0/6</span>
-                </div>
-                <div class="w-full h-2 bg-amber-200 rounded-full overflow-hidden mt-0.5">
-                    <div id="xpBarFill" class="h-full bg-orange-500 transition-all duration-200" style="width: 0%"></div>
-                </div>
-            </div>
+<div id="uiLayer">
+  <div>
+    <div class="topBar">
+      <div class="hudGroup">
+        <div class="pill cashPill">💵 <span id="cashText">$50</span></div>
+        <div class="pill gemPill">💎 <span id="gemText">10</span></div>
+        <div class="levelBox">
+          <div class="levelTop">
+            <span id="storeNameHud">🗽 NY Pizza</span>
+            <span id="levelText">Lv.1</span>
+          </div>
+          <div class="xpTrack"><div class="xpFill" id="xpFill"></div></div>
         </div>
-
-        <!-- Right: Action Buttons -->
-        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-            <button id="spinBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-yellow-300 hover:bg-yellow-400">
-                <span class="text-base sm:text-lg">🎡</span>
-                <span id="spinBtnLabel">SPIN!</span>
-            </button>
-            <button id="skinsBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-pink-100 hover:bg-pink-200">
-                <span class="text-base sm:text-lg">👕</span>
-                <span class="hidden sm:inline">SKINS</span>
-            </button>
-            <button id="hrBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-amber-100 hover:bg-amber-200">
-                <span class="text-base sm:text-lg">👔</span>
-                <span>HR & UPGRADES</span>
-            </button>
-            <button id="mapBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-sky-100 hover:bg-sky-200">
-                <span class="text-base sm:text-lg">🌍</span>
-                <span>STORES</span>
-            </button>
-            <button id="bgmBtn" class="action-btn hud-pill rounded-2xl px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer" title="Switch Music / Mute">
-                <span id="bgmIcon" class="text-base sm:text-lg">🎵</span>
-                <span id="bgmLabel" class="hidden 2xl:inline">Marimba</span>
-            </button>
-            <button id="helpBtn" class="action-btn hud-pill rounded-2xl px-2.5 py-2 text-sm font-bold text-amber-950 cursor-pointer" title="Help & Settings">
-                ⚙️
-            </button>
-        </div>
+      </div>
+      <div class="hudGroup">
+        <button class="btn btnHr" id="openHrBtn">👔 HR & UPGRADES</button>
+        <button class="btn btnStore" id="openStoresBtn">🌍 STORES</button>
+        <button class="btn btnSpin" id="openSpinBtn">🎡 SPIN <span class="badgeDot" id="spinBadge">1</span></button>
+        <button class="btn btnSkin" id="openSkinsBtn">👕 SKINS</button>
+        <button class="btn btnAudio" id="audioBtn">🔊 BGM 1</button>
+        <button class="btn btnHelp" id="openHelpBtn">❓</button>
+      </div>
     </div>
 
-    <!-- Fever Rush / Active Powerup Pill -->
-    <div id="powerupHud" class="fixed top-20 left-1/2 -translate-x-1/2 hidden hud-pill rounded-full px-5 py-1.5 text-sm sm:text-base font-bold text-amber-950 bg-yellow-300 z-10 pointer-events-none">
-        🔥 FEVER RUSH ACTIVE! 2X TIPS!
+    <div class="questBanner" id="questBanner">
+      <div>
+        <div class="questTitle" id="questTitle">MISSION 1</div>
+        <div class="questDesc" id="questDesc">Serve 3 Customers (0/3)</div>
+      </div>
+      <div class="questReward" id="questReward">+$120</div>
     </div>
 
-    <!-- Top-Left: Live Quest & Combo Streak -->
-    <div class="fixed top-20 left-2.5 flex flex-col gap-2 z-10 pointer-events-none">
-        <div id="questHud" class="hud-pill rounded-2xl px-3.5 py-2 flex items-center gap-2.5 max-w-[265px] sm:max-w-xs">
-            <span id="questIcon" class="text-2xl">🎯</span>
-            <div class="flex-1 min-w-0">
-                <div id="questTitle" class="text-xs sm:text-sm font-bold text-amber-950 truncate">Serve 5 Customers (0/5)</div>
-                <div class="flex items-center gap-2 mt-0.5">
-                    <div class="flex-1 h-2 bg-amber-200 rounded-full overflow-hidden">
-                        <div id="questBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
-                    </div>
-                    <span id="questReward" class="text-[11px] font-bold text-emerald-700 whitespace-nowrap">+$150</span>
-                </div>
-            </div>
+    <div class="comboBanner" id="comboBanner">🔥 2x COMBO STREAK!</div>
+  </div>
+
+  <div class="bottomRow">
+    <div class="controlHint">🕹️ Drag anywhere on screen or use WASD / Arrow Keys to move</div>
+  </div>
+</div>
+
+<!-- HR & UPGRADES MODAL -->
+<div class="modalBackdrop" id="hrModal">
+  <div class="modalCard">
+    <div class="modalHeader">
+      <h2>👔 HR Staff & Store Upgrades</h2>
+      <button class="closeBtn" data-close="hrModal">✕</button>
+    </div>
+    <div class="modalBody" id="hrList"></div>
+  </div>
+</div>
+
+<!-- FRANCHISE STORES MODAL -->
+<div class="modalBackdrop" id="storesModal">
+  <div class="modalCard">
+    <div class="modalHeader">
+      <h2>🌍 Global Pizza Franchises</h2>
+      <button class="closeBtn" data-close="storesModal">✕</button>
+    </div>
+    <div class="modalBody" id="storesList"></div>
+  </div>
+</div>
+
+<!-- LUCKY SPIN MODAL -->
+<div class="modalBackdrop" id="spinModal">
+  <div class="modalCard">
+    <div class="modalHeader">
+      <h2>🎡 Lucky Pizza Wheel</h2>
+      <button class="closeBtn" data-close="spinModal">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="wheelBox">
+        <canvas id="wheelCanvas" width="260" height="260"></canvas>
+        <div id="spinResultText" style="font-size:16px;font-weight:900;color:#fde047;text-align:center;">Spin to win Cash, Gems, or Fever Rush!</div>
+        <button class="buyBtn" id="spinActionBtn" style="min-width:190px;font-size:16px;">🎡 FREE SPIN!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHEF SKINS MODAL -->
+<div class="modalBackdrop" id="skinsModal">
+  <div class="modalCard">
+    <div class="modalHeader">
+      <h2>👕 Chef Wardrobe & Skins</h2>
+      <button class="closeBtn" data-close="skinsModal">✕</button>
+    </div>
+    <div class="modalBody" id="skinsList"></div>
+  </div>
+</div>
+
+<!-- HELP / SETTINGS MODAL -->
+<div class="modalBackdrop" id="helpModal">
+  <div class="modalCard">
+    <div class="modalHeader">
+      <h2>🍕 How to Play Pizza Rush!</h2>
+      <button class="closeBtn" data-close="helpModal">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="upgradeCard">
+        <div class="upgradeInfo">
+          <h3>1. Bake & Serve Indoor Guests</h3>
+          <p>Stand near the Brick Ovens to pick up fresh pizzas, then walk to the Service Counter to serve customers and collect cash from the Register.</p>
         </div>
-
-        <!-- Combo Streak Meter -->
-        <div id="comboHud" class="hidden hud-pill rounded-2xl px-3.5 py-1.5 flex items-center gap-2 max-w-[240px] bg-orange-100">
-            <span class="text-xl">🔥</span>
-            <div class="flex-1">
-                <div class="flex justify-between text-xs font-bold text-orange-900">
-                    <span id="comboText">COMBO 2x</span>
-                    <span id="feverCountText">2/8 FEVER</span>
-                </div>
-                <div class="w-full h-1.5 bg-orange-200 rounded-full overflow-hidden mt-0.5">
-                    <div id="comboTimerBar" class="h-full bg-red-500" style="width: 100%"></div>
-                </div>
-            </div>
+      </div>
+      <div class="upgradeCard">
+        <div class="upgradeInfo">
+          <h3>2. Box Pizzas for Drive-Thru & Delivery</h3>
+          <p>Carry pizzas to the Packaging Table to pack them into boxes (📦) for Drive-Thru Cars, VIP Limos, and Delivery Scooters.</p>
         </div>
-    </div>
-
-    <!-- Bottom Controls Hint -->
-    <div id="controlsHint" class="fixed bottom-3 left-3 hud-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-amber-950 z-10 pointer-events-none">
-        🕹️ Drag anywhere or WASD / Arrows
-    </div>
-
-    <!-- HR & Upgrades Modal -->
-    <div id="hrModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
-        <div class="bg-amber-50 border-4 border-amber-900 rounded-3xl w-full max-w-2xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-amber-400 border-b-4 border-amber-900 px-5 py-3.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">👔</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-amber-950">HR Office & Store Upgrades</h2>
-                </div>
-                <button id="closeHr" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3.5 py-1.5 rounded-xl border-2 border-red-900 cursor-pointer">✕</button>
-            </div>
-            <div id="hrList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+      <div class="upgradeCard">
+        <div class="upgradeInfo">
+          <h3>3. Clean Tables & Expand</h3>
+          <p>Dine-in guests leave bigger tips + dirty plates. Dump dirty plates in the Trash Can, hire Staff in HR, and unlock new Cities in Stores!</p>
         </div>
-    </div>
-
-    <!-- Chef Skins Wardrobe Modal -->
-    <div id="skinsModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
-        <div class="bg-pink-50 border-4 border-pink-900 rounded-3xl w-full max-w-xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-pink-400 border-b-4 border-pink-900 px-5 py-3.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">👕</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-pink-950">Chef Wardrobe & Perks</h2>
-                </div>
-                <button id="closeSkins" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3.5 py-1.5 rounded-xl border-2 border-red-900 cursor-pointer">✕</button>
-            </div>
-            <div class="px-5 pt-3 text-xs sm:text-sm font-semibold text-pink-900">
-                Equip stylish chef outfits for permanent global speed and tip multipliers!
-            </div>
-            <div id="skinsList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+      <div class="upgradeCard">
+        <div class="upgradeInfo">
+          <h3>Reset Game Progress</h3>
+          <p>Wipe local save data and start fresh from New York Pizzeria.</p>
         </div>
+        <button class="buyBtn" id="resetSaveBtn" style="background:#dc2626;border-color:#fca5a5;">RESET SAVE</button>
+      </div>
     </div>
+  </div>
+</div>
 
-    <!-- Franchise World Map Modal -->
-    <div id="mapModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
-        <div class="bg-sky-50 border-4 border-sky-900 rounded-3xl w-full max-w-2xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-sky-400 border-b-4 border-sky-900 px-5 py-3.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">🌍</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-sky-950">Global Pizza Franchises</h2>
-                </div>
-                <button id="closeMap" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3.5 py-1.5 rounded-xl border-2 border-red-900 cursor-pointer">✕</button>
-            </div>
-            <div class="px-5 pt-3 text-xs sm:text-sm font-semibold text-sky-900">
-                Open new cities for massive permanent profit multipliers! Each city saves its own store progress.
-            </div>
-            <div id="franchiseList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-        </div>
-    </div>
+<script>
+(function() {
+  "use strict";
 
-    <!-- Lucky Spin Wheel Modal -->
-    <div id="spinModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 z-30">
-        <div class="bg-amber-50 border-4 border-amber-900 rounded-3xl w-full max-w-md p-5 text-center shadow-2xl">
-            <div class="flex items-center justify-between border-b-2 border-amber-300 pb-2.5 mb-3">
-                <h2 class="text-xl font-bold text-amber-950">🎡 Lucky Pizza Spin Wheel</h2>
-                <button id="closeSpin" class="bg-red-500 text-white font-bold px-3 py-1 rounded-xl cursor-pointer">✕</button>
-            </div>
-            <div class="relative mx-auto w-64 h-64 my-2">
-                <canvas id="wheelCanvas" width="256" height="256" class="w-full h-full rounded-full shadow-lg"></canvas>
-                <div class="absolute -top-2 left-1/2 -translate-x-1/2 text-3xl drop-shadow">🔻</div>
-            </div>
-            <div id="spinResultText" class="text-sm font-bold text-amber-900 min-h-[24px] my-2">
-                Spin for Jackpot Cash, Fever Rush, or Free Upgrades!
-            </div>
-            <button id="triggerSpinBtn" class="action-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg border-b-4 border-emerald-800 cursor-pointer">
-                🎡 SPIN NOW (FREE)
-            </button>
-        </div>
-    </div>
+  const SAVE_KEY = "pizza_rush_tycoon_v3_gh";
+  const WORLD_W = 2400;
+  const WORLD_H = 1700;
 
-    <!-- Settings & Help Modal -->
-    <div id="helpModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
-        <div class="bg-amber-50 border-4 border-amber-900 rounded-3xl w-full max-w-md p-5 shadow-2xl">
-            <div class="flex items-center justify-between border-b-2 border-amber-300 pb-3 mb-3">
-                <h2 class="text-xl font-bold text-amber-950">🍕 How to Play & Settings</h2>
-                <button id="closeHelp" class="bg-red-500 text-white font-bold px-3 py-1 rounded-xl cursor-pointer">✕</button>
-            </div>
-            <ul class="space-y-2 text-sm text-amber-950 font-medium mb-4">
-                <li>🔥 <b>Ovens:</b> Oven #1 bakes Classic Pizzas; Oven #2 bakes <b>Golden Truffle Pizzas (2.5x Cash!)</b>.</li>
-                <li>📦 <b>Packaging Station:</b> Pack pizzas into <b>Boxes</b> for Drive-Thru cars (including <b>5x Golden Limos</b>) and Delivery Riders!</li>
-                <li>🥤 <b>Soda & Sides Bar:</b> Unlock for a <b>+40% Upsell Bonus</b> on every dine-in customer.</li>
-                <li>⚡ <b>Fever Rush & Mystery Crates:</b> Hit an 8x serve combo for Fever Rush, and grab falling <b>🎁 Gift Crates</b> & floor boosters!</li>
-            </ul>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t-2 border-amber-200">
-                <span class="text-xs font-bold text-emerald-700">💾 Auto-Save Active</span>
-                <button id="resetSaveBtn" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                    🗑️ Reset Save Data
-                </button>
-            </div>
-        </div>
-    </div>
+  const STORES_DATA = [
+    { id: 0, name: "🗽 NY Pizzeria", city: "New York", mult: 1, unlockCost: 0, floorA: "#f5e6d3", floorB: "#ead4b9", wall: "#7c2d12", accent: "#ea580c", desc: "Classic Brooklyn brick-oven flagship store." },
+    { id: 1, name: "🌴 Miami Beach", city: "Miami", mult: 2.5, unlockCost: 3500, floorA: "#e0f2fe", floorB: "#bae6fd", wall: "#0369a1", accent: "#06b6d4", desc: "Oceanfront pizzeria with 2.5x global revenue!" },
+    { id: 2, name: "🗼 Cyber Tokyo", city: "Tokyo", mult: 6, unlockCost: 18000, floorA: "#ede9fe", floorB: "#ddd6fe", wall: "#4c1d95", accent: "#a855f7", desc: "Neon Shibuya pizza parlor with 6x revenue!" },
+    { id: 3, name: "🏛️ Ancient Rome", city: "Rome", mult: 15, unlockCost: 85000, floorA: "#fef3c7", floorB: "#fde68a", wall: "#92400e", accent: "#d97706", desc: "Colosseum marble pizzeria with 15x revenue!" },
+    { id: 4, name: "👑 Royal Dubai", city: "Dubai", mult: 40, unlockCost: 400000, floorA: "#fef9c3", floorB: "#fef08a", wall: "#854d0e", accent: "#eab308", desc: "Gold-plated luxury sky lounge with 40x revenue!" },
+    { id: 5, name: "🚀 Mars Colony", city: "Mars", mult: 100, unlockCost: 2000000, floorA: "#ffe4e6", floorB: "#fecdd3", wall: "#881337", accent: "#f43f5e", desc: "Interplanetary dome pizzeria with 100x revenue!" }
+  ];
 
-    <!-- Custom Confirm Modal -->
-    <div id="confirmModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-3 z-40">
-        <div class="bg-white border-4 border-red-800 rounded-3xl w-full max-w-sm p-5 text-center shadow-2xl">
-            <div class="text-4xl mb-2">⚠️</div>
-            <h3 class="text-lg font-bold text-stone-900 mb-1">Reset All Progress?</h3>
-            <p class="text-xs text-stone-600 mb-4">This will erase all cities, skins, cash, upgrades, and staff.</p>
-            <div class="flex justify-center gap-3">
-                <button id="cancelResetBtn" class="px-4 py-2 rounded-xl bg-stone-200 font-bold text-stone-800 cursor-pointer">Cancel</button>
-                <button id="confirmResetBtn" class="px-4 py-2 rounded-xl bg-red-600 font-bold text-white cursor-pointer">Yes, Reset</button>
-            </div>
-        </div>
-    </div>
+  const SKINS_DATA = [
+    { id: "classic", name: "👨‍🍳 Classic Chef", costType: "cash", cost: 0, hat: "#ffffff", shirt: "#ffffff", apron: "#ef4444", perk: "Balanced starter uniform", speedBonus: 0, tipBonus: 0 },
+    { id: "golden", name: "👑 Golden Master", costType: "cash", cost: 1500, hat: "#fde047", shirt: "#f59e0b", apron: "#78350f", perk: "+15% Cash Tips", speedBonus: 0, tipBonus: 0.15 },
+    { id: "neon", name: "⚡ Cyber Neon", costType: "gem", cost: 15, hat: "#38bdf8", shirt: "#1e1b4b", apron: "#ec4899", perk: "+15% Move Speed", speedBonus: 0.15, tipBonus: 0 },
+    { id: "sultan", name: "👳 Royal Sultan", costType: "cash", cost: 12000, hat: "#fef08a", shirt: "#7e22ce", apron: "#eab308", perk: "+25% Cash Tips & +10% Speed", speedBonus: 0.10, tipBonus: 0.25 },
+    { id: "astro", name: "🧑‍🚀 Space Astro", costType: "gem", cost: 35, hat: "#e2e8f0", shirt: "#f8fafc", apron: "#0284c7", perk: "+20% Speed & +30% Tips", speedBonus: 0.20, tipBonus: 0.30 }
+  ];
 
-    <script>
-    window.addEventListener('load', () => {
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
+  const WHEEL_PRIZES = [
+    { label: "+$500 CASH", color: "#16a34a", type: "cash", val: 500 },
+    { label: "+5 GEMS", color: "#0284c7", type: "gem", val: 5 },
+    { label: "FEVER RUSH!", color: "#dc2626", type: "fever", val: 18 },
+    { label: "+$1,500 CASH", color: "#ca8a04", type: "cash", val: 1500 },
+    { label: "TURBO SHOES", color: "#7c3aed", type: "speed", val: 25 },
+    { label: "+15 GEMS", color: "#db2777", type: "gem", val: 15 }
+  ];
 
-        // ==========================================
-        // 1. WEB AUDIO PROCEDURAL BGM & SFX ENGINE
-        // ==========================================
-        class SoundEngine {
-            constructor() {
-                this.ctx = null;
-                this.trackIndex = 0; // 0: Marimba Groove, 1: Chill Cafe, 2: Funky Rush, 3: Muted
-                this.step = 0;
-                this.timer = null;
-                this.started = false;
-                this.isFever = false;
-            }
+  const QUESTS = [
+    { type: "serve", target: 3, desc: "Serve 3 Customers", reward: 120 },
+    { type: "earn", target: 250, desc: "Collect $250 Cash", reward: 180 },
+    { type: "upgrade", target: 2, desc: "Buy 2 Upgrades or Unlocks", reward: 260 },
+    { type: "serve", target: 8, desc: "Serve 8 Customers", reward: 420 },
+    { type: "hire", target: 1, desc: "Hire a Staff Helper in HR", reward: 550 },
+    { type: "earn", target: 1500, desc: "Collect $1,500 Cash", reward: 900 },
+    { type: "serve", target: 20, desc: "Serve 20 Customers", reward: 1600 },
+    { type: "earn", target: 6000, desc: "Collect $6,000 Cash", reward: 3200 }
+  ];
 
-            init() {
-                if (!this.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) this.ctx = new AudioCtx();
+  function createDefaultStoreState() {
+    return {
+      oven1Speed: 1,
+      oven2Unlocked: false,
+      oven2Speed: 1,
+      carryCap: 1,
+      moveSpeedLv: 1,
+      priceLv: 1,
+      packerUnlocked: false,
+      packerSpeed: 1,
+      drinksUnlocked: false,
+      driveThruUnlocked: false,
+      deliveryUnlocked: false,
+      tablesUnlocked: 1,
+      vipBoothUnlocked: false,
+      chefBots: 0,
+      cashierHired: false,
+      cleanerBots: 0,
+      riders: 0,
+      tipJarCash: 0
+    };
+  }
+
+  let G = {
+    cash: 60,
+    gems: 10,
+    xp: 0,
+    level: 1,
+    activeStore: 0,
+    unlockedStores: [0],
+    storeStates: { 0: createDefaultStoreState() },
+    unlockedSkins: ["classic"],
+    activeSkin: "classic",
+    questIdx: 0,
+    questProgress: 0,
+    lastSpinTime: 0,
+    audioMode: 1
+  };
+
+  function S() {
+    if (!G.storeStates[G.activeStore]) {
+      G.storeStates[G.activeStore] = createDefaultStoreState();
+    }
+    return G.storeStates[G.activeStore];
+  }
+
+  function storeMult() {
+    return STORES_DATA[G.activeStore] ? STORES_DATA[G.activeStore].mult : 1;
+  }
+
+  function skinObj() {
+    return SKINS_DATA.find(s => s.id === G.activeSkin) || SKINS_DATA[0];
+  }
+
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+    if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e4) return "$" + (n / 1e3).toFixed(1) + "K";
+    return "$" + n.toLocaleString();
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(G));
+    } catch (e) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          G = Object.assign(G, parsed);
+          if (!G.storeStates) G.storeStates = { 0: createDefaultStoreState() };
+          if (!G.storeStates[G.activeStore]) G.storeStates[G.activeStore] = createDefaultStoreState();
+          G.storeStates[G.activeStore] = Object.assign(createDefaultStoreState(), G.storeStates[G.activeStore]);
+        }
+      }
+    } catch (e) {}
+  }
+
+  // --- AUDIO ENGINE ---
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, dur, type, vol, delay) {
+    if (G.audioMode === 0) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.06, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function playSfx(kind) {
+    if (G.audioMode === 0) return;
+    if (kind === "pickup") {
+      playTone(520, 0.09, "sine", 0.08, 0);
+      playTone(680, 0.11, "sine", 0.08, 0.05);
+    } else if (kind === "serve") {
+      playTone(587, 0.1, "triangle", 0.09, 0);
+      playTone(784, 0.14, "triangle", 0.09, 0.06);
+    } else if (kind === "cash") {
+      playTone(988, 0.08, "sine", 0.08, 0);
+      playTone(1318, 0.16, "sine", 0.09, 0.05);
+    } else if (kind === "upgrade") {
+      playTone(440, 0.1, "triangle", 0.1, 0);
+      playTone(554, 0.1, "triangle", 0.1, 0.07);
+      playTone(659, 0.1, "triangle", 0.1, 0.14);
+      playTone(880, 0.22, "triangle", 0.11, 0.21);
+    } else if (kind === "trash") {
+      playTone(220, 0.12, "sawtooth", 0.06, 0);
+      playTone(165, 0.15, "sawtooth", 0.06, 0.06);
+    }
+  }
+
+  function startBgmLoop() {
+    if (bgmTimer) clearInterval(bgmTimer);
+    const track1 = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 349.2, 440.0, 587.3, 440.0, 349.2];
+    const track2 = [220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 196.0, 246.9, 293.7, 392.0, 293.7, 246.9];
+    bgmTimer = setInterval(() => {
+      if (G.audioMode === 0 || !audioCtx || audioCtx.state !== "running") return;
+      const notes = G.audioMode === 1 ? track1 : track2;
+      const n = notes[bgmStep % notes.length];
+      playTone(n, 0.18, "triangle", 0.025, 0);
+      if (bgmStep % 2 === 0) {
+        playTone(n * 0.5, 0.22, "sine", 0.03, 0);
+      }
+      bgmStep++;
+    }, 240);
+  }
+
+  // --- WORLD GEOMETRY & STATIONS ---
+  const ROOM = { x: 420, y: 220, w: 1560, h: 1220 };
+
+  const STATIONS = {
+    oven1: { x: 650, y: 360, w: 150, h: 105, padX: 650, padY: 485, padR: 56 },
+    oven2: { x: 880, y: 360, w: 150, h: 105, padX: 880, padY: 485, padR: 56 },
+    packer: { x: 1180, y: 360, w: 170, h: 105, padX: 1180, padY: 485, padR: 60 },
+    counter: { x: 760, y: 720, w: 280, h: 90, serveX: 840, serveY: 645, serveR: 68 },
+    register: { x: 1050, y: 720, w: 110, h: 90, cashX: 1050, cashY: 645, cashR: 64 },
+    tipJar: { x: 1145, y: 720, grabX: 1145, grabY: 645, grabR: 52 },
+    trash: { x: 1360, y: 645, r: 44 },
+    drinks: { x: 1360, y: 840, w: 120, h: 95 },
+    driveThru: { windowX: 420, windowY: 660, serveX: 495, serveY: 660, serveR: 62, cashX: 495, cashY: 775, cashR: 58, laneX: 255 },
+    delivery: { windowX: 1980, windowY: 660, serveX: 1905, serveY: 660, serveR: 62, cashX: 1905, cashY: 775, cashR: 58, roadX: 2145 }
+  };
+
+  const TABLES = [
+    { id: 0, x: 640, y: 1060, seatX: 565, seatY: 1060 },
+    { id: 1, x: 900, y: 1060, seatX: 825, seatY: 1060 },
+    { id: 2, x: 1160, y: 1060, seatX: 1085, seatY: 1060 },
+    { id: 3, x: 640, y: 1260, seatX: 565, seatY: 1260 },
+    { id: 4, x: 900, y: 1260, seatX: 825, seatY: 1260 },
+    { id: 5, x: 1160, y: 1260, seatX: 1085, seatY: 1260 }
+  ];
+
+  const VIP_BOOTH = {
+    x: 1580,
+    y: 1150,
+    w: 170,
+    h: 120,
+    seats: [
+      { x: 1475, y: 1115 },
+      { x: 1475, y: 1185 },
+      { x: 1685, y: 1115 },
+      { x: 1685, y: 1185 }
+    ]
+  };
+
+  // Dynamic Runtime Entities
+  let runtime = {
+    oven1Ready: [],
+    oven1Prog: 0,
+    oven2Ready: [],
+    oven2Prog: 0,
+    packerProg: 0,
+    counterPizzas: [],
+    driveThruBoxes: [],
+    deliveryBoxes: [],
+    registerCash: 0,
+    driveThruCash: 0,
+    deliveryCash: 0,
+    tableStates: [],
+    vipBoothState: { occupants: [], pizzasOnTable: 0, dirtyPlates: 0, cash: 0 },
+    customers: [],
+    cars: [],
+    riders: [],
+    chefBots: [],
+    cleanerBots: [],
+    crates: [],
+    boosters: [],
+    particles: [],
+    floatTexts: [],
+    combo: 0,
+    comboTimer: 0,
+    feverTimer: 0,
+    speedBoostTimer: 0,
+    magnetTimer: 0,
+    spawnCustTimer: 1.5,
+    spawnCarTimer: 4,
+    crateTimer: 18,
+    boosterTimer: 14,
+    statusPill: "",
+    statusTimer: 0
+  };
+
+  const player = {
+    x: 920,
+    y: 560,
+    vx: 0,
+    vy: 0,
+    r: 24,
+    facing: 1,
+    walkPhase: 0,
+    pizzas: [],
+    boxes: [],
+    dirtyPlates: 0
+  };
+
+  const camera = { x: player.x, y: player.y };
+
+  // --- INPUT SYSTEM (KEYBOARD + MULTI-TOUCH / MOUSE JOYSTICK) ---
+  const keys = {};
+  const joy = { active: false, pointerId: null, startX: 0, startY: 0, curX: 0, curY: 0, dx: 0, dy: 0 };
+
+  window.addEventListener("keydown", (e) => {
+    keys[e.code] = true;
+    ensureAudio();
+  });
+  window.addEventListener("keyup", (e) => {
+    keys[e.code] = false;
+  });
+  window.addEventListener("blur", () => {
+    for (const k in keys) keys[k] = false;
+    joy.active = false;
+    joy.pointerId = null;
+    joy.dx = 0;
+    joy.dy = 0;
+  });
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function startJoystick(id, x, y) {
+    ensureAudio();
+    if (joy.active) return;
+    joy.active = true;
+    joy.pointerId = id;
+    joy.startX = x;
+    joy.startY = y;
+    joy.curX = x;
+    joy.curY = y;
+    joy.dx = 0;
+    joy.dy = 0;
+  }
+
+  function moveJoystick(id, x, y) {
+    if (!joy.active || joy.pointerId !== id) return;
+    joy.curX = x;
+    joy.curY = y;
+    const rawX = x - joy.startX;
+    const rawY = y - joy.startY;
+    const dist = Math.hypot(rawX, rawY);
+    const maxR = 54;
+    if (dist < 6) {
+      joy.dx = 0;
+      joy.dy = 0;
+    } else {
+      const clamped = Math.min(dist, maxR) / maxR;
+      joy.dx = (rawX / dist) * clamped;
+      joy.dy = (rawY / dist) * clamped;
+    }
+  }
+
+  function endJoystick(id) {
+    if (joy.pointerId === id || id === null) {
+      joy.active = false;
+      joy.pointerId = null;
+      joy.dx = 0;
+      joy.dy = 0;
+    }
+  }
+
+  if (window.PointerEvent) {
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      startJoystick(e.pointerId, e.clientX, e.clientY);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (joy.active && joy.pointerId === e.pointerId) {
+        moveJoystick(e.pointerId, e.clientX, e.clientY);
+      }
+    });
+    window.addEventListener("pointerup", (e) => endJoystick(e.pointerId));
+    window.addEventListener("pointercancel", (e) => endJoystick(e.pointerId));
+  } else {
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      if (t) startJoystick(t.identifier, t.clientX, t.clientY);
+    }, { passive: false });
+    window.addEventListener("touchmove", (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        moveJoystick(t.identifier, t.clientX, t.clientY);
+      }
+    }, { passive: true });
+    window.addEventListener("touchend", (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        endJoystick(e.changedTouches[i].identifier);
+      }
+    });
+    canvas.addEventListener("mousedown", (e) => startJoystick("mouse", e.clientX, e.clientY));
+    window.addEventListener("mousemove", (e) => moveJoystick("mouse", e.clientX, e.clientY));
+    window.addEventListener("mouseup", () => endJoystick("mouse"));
+  }
+
+  // --- OFFSCREEN FLOOR CACHE ---
+  let floorCache = null;
+  let cachedStoreId = -1;
+
+  function buildFloorCache() {
+    const st = STORES_DATA[G.activeStore] || STORES_DATA[0];
+    if (floorCache && cachedStoreId === st.id) return;
+    cachedStoreId = st.id;
+    floorCache = document.createElement("canvas");
+    floorCache.width = WORLD_W;
+    floorCache.height = WORLD_H;
+    const fctx = floorCache.getContext("2d");
+
+    // Outside ground
+    fctx.fillStyle = "#292524";
+    fctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Sidewalks & Roads
+    fctx.fillStyle = "#3f3f46";
+    fctx.fillRect(160, 0, 190, WORLD_H);
+    fctx.fillRect(2050, 0, 190, WORLD_H);
+
+    // Road dashed centerlines
+    fctx.strokeStyle = "#facc15";
+    fctx.lineWidth = 5;
+    fctx.setLineDash([28, 24]);
+    fctx.beginPath();
+    fctx.moveTo(255, 0);
+    fctx.lineTo(255, WORLD_H);
+    fctx.moveTo(2145, 0);
+    fctx.lineTo(2145, WORLD_H);
+    fctx.stroke();
+    fctx.setLineDash([]);
+
+    // Entry walkway at bottom
+    fctx.fillStyle = "#57534e";
+    fctx.fillRect(830, ROOM.y + ROOM.h, 220, 260);
+
+    // Restaurant checkerboard tiles
+    const tile = 60;
+    for (let y = ROOM.y; y < ROOM.y + ROOM.h; y += tile) {
+      for (let x = ROOM.x; x < ROOM.x + ROOM.w; x += tile) {
+        const even = (((x - ROOM.x) / tile) + ((y - ROOM.y) / tile)) % 2 === 0;
+        fctx.fillStyle = even ? st.floorA : st.floorB;
+        fctx.fillRect(x, y, tile, tile);
+      }
+    }
+
+    // Subtle kitchen vs dining zone tint
+    fctx.fillStyle = "rgba(0,0,0,0.04)";
+    fctx.fillRect(ROOM.x, ROOM.y, ROOM.w, 460);
+
+    // Welcome mat
+    fctx.fillStyle = st.accent;
+    fctx.fillRect(860, ROOM.y + ROOM.h - 46, 160, 44);
+    fctx.fillStyle = "#fff";
+    fctx.font = "900 16px sans-serif";
+    fctx.textAlign = "center";
+    fctx.fillText("WELCOME", 940, ROOM.y + ROOM.h - 19);
+  }
+
+  // --- FLOOR UPGRADE PADS ---
+  function getFloorPads() {
+    const st = S();
+    const mult = storeMult();
+    const pads = [
+      {
+        id: "oven1",
+        x: 520,
+        y: 485,
+        label: "OVEN 1",
+        sub: "Lv." + st.oven1Speed,
+        cost: Math.round(45 * Math.pow(1.55, st.oven1Speed - 1) * mult),
+        canBuy: () => true,
+        buy: () => { st.oven1Speed++; }
+      },
+      {
+        id: "carry",
+        x: 765,
+        y: 485,
+        label: "STACK",
+        sub: "Max " + st.carryCap,
+        cost: Math.round(55 * Math.pow(1.65, st.carryCap - 1) * mult),
+        canBuy: () => st.carryCap < 20,
+        buy: () => { st.carryCap++; }
+      },
+      {
+        id: "speed",
+        x: 1015,
+        y: 485,
+        label: "SHOES",
+        sub: "Lv." + st.moveSpeedLv,
+        cost: Math.round(50 * Math.pow(1.55, st.moveSpeedLv - 1) * mult),
+        canBuy: () => st.moveSpeedLv < 20,
+        buy: () => { st.moveSpeedLv++; }
+      }
+    ];
+
+    if (!st.oven2Unlocked) {
+      pads.push({
+        id: "oven2Unlock",
+        x: 880,
+        y: 390,
+        label: "GOLD OVEN",
+        sub: "2.5x Pizza",
+        cost: Math.round(320 * mult),
+        canBuy: () => true,
+        buy: () => { st.oven2Unlocked = true; }
+      });
+    }
+
+    if (!st.packerUnlocked) {
+      pads.push({
+        id: "packerUnlock",
+        x: 1180,
+        y: 390,
+        label: "BOX TABLE",
+        sub: "For Cars/Riders",
+        cost: Math.round(240 * mult),
+        canBuy: () => true,
+        buy: () => { st.packerUnlocked = true; }
+      });
+    }
+
+    if (!st.driveThruUnlocked) {
+      pads.push({
+        id: "driveThruUnlock",
+        x: 530,
+        y: 660,
+        label: "DRIVE-THRU",
+        sub: "Car Lane",
+        cost: Math.round(450 * mult),
+        canBuy: () => true,
+        buy: () => { st.driveThruUnlocked = true; }
+      });
+    }
+
+    if (!st.deliveryUnlocked) {
+      pads.push({
+        id: "deliveryUnlock",
+        x: 1870,
+        y: 660,
+        label: "DELIVERY",
+        sub: "Scooter Bay",
+        cost: Math.round(650 * mult),
+        canBuy: () => true,
+        buy: () => { st.deliveryUnlocked = true; syncStaffEntities(); }
+      });
+    }
+
+    if (!st.drinksUnlocked) {
+      pads.push({
+        id: "drinksUnlock",
+        x: 1360,
+        y: 840,
+        label: "SODA BAR",
+        sub: "+40% Dine-In",
+        cost: Math.round(520 * mult),
+        canBuy: () => true,
+        buy: () => { st.drinksUnlocked = true; }
+      });
+    }
+
+    if (st.tablesUnlocked < TABLES.length) {
+      const t = TABLES[st.tablesUnlocked];
+      pads.push({
+        id: "tableUnlock",
+        x: t.x,
+        y: t.y,
+        label: "TABLE #" + (st.tablesUnlocked + 1),
+        sub: "Dine-In Tips",
+        cost: Math.round(140 * Math.pow(1.75, st.tablesUnlocked) * mult),
+        canBuy: () => true,
+        buy: () => { st.tablesUnlocked++; }
+      });
+    }
+
+    if (!st.vipBoothUnlocked) {
+      pads.push({
+        id: "vipBooth",
+        x: VIP_BOOTH.x,
+        y: VIP_BOOTH.y,
+        label: "VIP LOUNGE",
+        sub: "4-Seat Party",
+        cost: Math.round(1400 * mult),
+        canBuy: () => true,
+        buy: () => { st.vipBoothUnlocked = true; }
+      });
+    }
+
+    return pads;
+  }
+
+  let padHoldId = null;
+  let padHoldProg = 0;
+
+  // --- RESET / SYNC STORE RUNTIME ---
+  function initStoreRuntime() {
+    runtime.oven1Ready = ["normal"];
+    runtime.oven1Prog = 0;
+    runtime.oven2Ready = [];
+    runtime.oven2Prog = 0;
+    runtime.packerProg = 0;
+    runtime.counterPizzas = [];
+    runtime.driveThruBoxes = [];
+    runtime.deliveryBoxes = [];
+    runtime.registerCash = 0;
+    runtime.driveThruCash = 0;
+    runtime.deliveryCash = 0;
+    runtime.tableStates = TABLES.map(() => ({ occupied: false, pizzasOnTable: 0, dirtyPlates: 0, cash: 0 }));
+    runtime.vipBoothState = { occupants: [], pizzasOnTable: 0, dirtyPlates: 0, cash: 0 };
+    runtime.customers = [];
+    runtime.cars = [];
+    runtime.crates = [];
+    runtime.boosters = [];
+    runtime.particles = [];
+    runtime.floatTexts = [];
+    player.x = 920;
+    player.y = 560;
+    player.pizzas = [];
+    player.boxes = [];
+    player.dirtyPlates = 0;
+    camera.x = player.x;
+    camera.y = player.y;
+    syncStaffEntities();
+    buildFloorCache();
+  }
+
+  function syncStaffEntities() {
+    const st = S();
+    while (runtime.chefBots.length < st.chefBots) {
+      const idx = runtime.chefBots.length;
+      runtime.chefBots.push({
+        x: 720 + idx * 55,
+        y: 520,
+        pizzas: [],
+        boxes: [],
+        state: "toOven",
+        walkPhase: idx
+      });
+    }
+    if (runtime.chefBots.length > st.chefBots) runtime.chefBots.length = st.chefBots;
+
+    while (runtime.cleanerBots.length < st.cleanerBots) {
+      const idx = runtime.cleanerBots.length;
+      runtime.cleanerBots.push({
+        x: 1280 + idx * 45,
+        y: 920,
+        plates: 0,
+        targetTable: null,
+        walkPhase: idx
+      });
+    }
+    if (runtime.cleanerBots.length > st.cleanerBots) runtime.cleanerBots.length = st.cleanerBots;
+
+    const targetRiders = st.deliveryUnlocked ? Math.max(1, st.riders) : 0;
+    while (runtime.riders.length < targetRiders) {
+      const idx = runtime.riders.length;
+      runtime.riders.push({
+        x: STATIONS.delivery.roadX,
+        y: 660 + idx * 140,
+        state: "waiting",
+        timer: 0,
+        boxType: "normal"
+      });
+    }
+    if (runtime.riders.length > targetRiders) runtime.riders.length = targetRiders;
+  }
+
+  // --- HELPERS: POPUPS, PARTICLES, XP, QUESTS ---
+  function addFloatText(x, y, text, color) {
+    runtime.floatTexts.push({ x, y, text, color: color || "#fde047", life: 1.15 });
+  }
+
+  function addBurst(x, y, color, count) {
+    for (let i = 0; i < (count || 8); i++) {
+      const a = (Math.PI * 2 * i) / (count || 8) + Math.random() * 0.4;
+      const spd = 70 + Math.random() * 110;
+      runtime.particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        color: color || "#fbbf24",
+        life: 0.45 + Math.random() * 0.25,
+        r: 4 + Math.random() * 3
+      });
+    }
+  }
+
+  function showStatus(msg) {
+    if (runtime.statusPill === msg && runtime.statusTimer > 0.2) return;
+    runtime.statusPill = msg;
+    runtime.statusTimer = 1.2;
+  }
+
+  function addXp(amount) {
+    G.xp += amount;
+    const req = 80 + (G.level - 1) * 55;
+    if (G.xp >= req) {
+      G.xp -= req;
+      G.level++;
+      G.gems += 3;
+      addFloatText(player.x, player.y - 50, "LEVEL UP! +3 💎", "#38bdf8");
+      playSfx("upgrade");
+    }
+  }
+
+  function advanceQuest(type, amount) {
+    const q = QUESTS[G.questIdx % QUESTS.length];
+    if (q.type !== type) return;
+    G.questProgress += amount;
+    if (G.questProgress >= q.target) {
+      const reward = Math.round(q.reward * storeMult());
+      G.cash += reward;
+      G.questIdx++;
+      G.questProgress = 0;
+      addFloatText(player.x, player.y - 65, "MISSION CLEAR! +" + fmt(reward), "#4ade80");
+      playSfx("upgrade");
+      saveGame();
+    }
+  }
+
+  function earnCash(amount, x, y, addTipJar) {
+    const sk = skinObj();
+    const feverMult = runtime.feverTimer > 0 ? 2 : 1;
+    const comboMult = 1 + Math.min(runtime.combo, 8) * 0.1;
+    const total = Math.max(1, Math.round(amount * (1 + sk.tipBonus) * feverMult * comboMult));
+    G.cash += total;
+    advanceQuest("earn", total);
+    addXp(Math.max(4, Math.round(total / (12 * storeMult()))));
+    if (x !== undefined) addFloatText(x, y, "+" + fmt(total), "#4ade80");
+    if (addTipJar) {
+      S().tipJarCash += Math.max(1, Math.round(total * 0.18));
+    }
+    playSfx("cash");
+  }
+
+  function registerServeCombo() {
+    runtime.combo++;
+    runtime.comboTimer = 6.5;
+    if (runtime.combo === 8 && runtime.feverTimer <= 0) {
+      runtime.feverTimer = 15;
+      addFloatText(player.x, player.y - 70, "🔥 FEVER RUSH MODE! 2X CASH!", "#f97316");
+      playSfx("upgrade");
+    }
+  }
+
+  function pizzaUnitValue(type) {
+    const st = S();
+    const base = 18 + (st.priceLv - 1) * 9;
+    const typeMult = type === "golden" ? 2.5 : 1;
+    return Math.round(base * typeMult * storeMult());
+  }
+
+  // --- CUSTOMER / CAR SPAWNERS ---
+  function spawnCustomer() {
+    if (runtime.customers.length >= 10) return;
+    const isVip = Math.random() < 0.22;
+    const wantsGolden = S().oven2Unlocked && (isVip || Math.random() < 0.35);
+    const wantCount = isVip ? (1 + Math.floor(Math.random() * 2)) : 1;
+    const hairColors = ["#1c1917", "#78350f", "#b45309", "#dc2626", "#2563eb", "#7c3aed"];
+    const shirtColors = ["#0284c7", "#16a34a", "#db2777", "#ea580c", "#6366f1", "#0d9488"];
+    runtime.customers.push({
+      x: 940,
+      y: ROOM.y + ROOM.h + 40,
+      state: "toQueue",
+      isVip,
+      wantType: wantsGolden ? "golden" : "normal",
+      wantCount,
+      gotCount: 0,
+      dineIn: Math.random() < 0.65,
+      tableIdx: -1,
+      vipSeatIdx: -1,
+      eatTimer: 0,
+      walkPhase: Math.random() * 6,
+      hair: hairColors[Math.floor(Math.random() * hairColors.length)],
+      shirt: isVip ? "#eab308" : shirtColors[Math.floor(Math.random() * shirtColors.length)]
+    });
+  }
+
+  function spawnCar() {
+    if (!S().driveThruUnlocked) return;
+    if (runtime.cars.length >= 3) return;
+    const isLimo = Math.random() < 0.2;
+    const wantsGolden = S().oven2Unlocked && (isLimo || Math.random() < 0.4);
+    const colors = ["#ef4444", "#3b82f6", "#10b981", "#f97316", "#8b5cf6"];
+    runtime.cars.push({
+      x: STATIONS.driveThru.laneX,
+      y: WORLD_H + 140,
+      state: "approaching",
+      isLimo,
+      wantType: wantsGolden ? "golden" : "normal",
+      wantCount: isLimo ? 3 : (1 + Math.floor(Math.random() * 2)),
+      gotCount: 0,
+      color: isLimo ? "#facc15" : colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+
+  // --- SIMULATION UPDATE ---
+  function moveToward(obj, tx, ty, spd, dt) {
+    const dx = tx - obj.x;
+    const dy = ty - obj.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= spd * dt || dist < 1) {
+      obj.x = tx;
+      obj.y = ty;
+      return true;
+    }
+    obj.x += (dx / dist) * spd * dt;
+    obj.y += (dy / dist) * spd * dt;
+    obj.walkPhase = (obj.walkPhase || 0) + dt * 11;
+    return false;
+  }
+
+  function updateSimulation(dt) {
+    const st = S();
+    const sk = skinObj();
+
+    if (runtime.statusTimer > 0) runtime.statusTimer -= dt;
+    if (runtime.comboTimer > 0) {
+      runtime.comboTimer -= dt;
+      if (runtime.comboTimer <= 0) runtime.combo = 0;
+    }
+    if (runtime.feverTimer > 0) runtime.feverTimer -= dt;
+    if (runtime.speedBoostTimer > 0) runtime.speedBoostTimer -= dt;
+    if (runtime.magnetTimer > 0) runtime.magnetTimer -= dt;
+
+    // 1. Player Movement
+    let ix = joy.dx;
+    let iy = joy.dy;
+    if (keys["KeyW"] || keys["ArrowUp"]) iy -= 1;
+    if (keys["KeyS"] || keys["ArrowDown"]) iy += 1;
+    if (keys["KeyA"] || keys["ArrowLeft"]) ix -= 1;
+    if (keys["KeyD"] || keys["ArrowRight"]) ix += 1;
+    const mag = Math.hypot(ix, iy);
+    if (mag > 1) {
+      ix /= mag;
+      iy /= mag;
+    }
+
+    const baseSpeed = 275 + (st.moveSpeedLv - 1) * 16;
+    const multSpeed = (1 + sk.speedBonus) * (runtime.feverTimer > 0 ? 1.25 : 1) * (runtime.speedBoostTimer > 0 ? 1.4 : 1);
+    const speed = baseSpeed * multSpeed;
+
+    player.vx = ix * speed;
+    player.vy = iy * speed;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    if (Math.abs(ix) > 0.05) player.facing = ix > 0 ? 1 : -1;
+    if (mag > 0.08) player.walkPhase += dt * 12;
+
+    const pad = 34;
+    player.x = Math.max(ROOM.x + pad, Math.min(ROOM.x + ROOM.w - pad, player.x));
+    player.y = Math.max(ROOM.y + pad, Math.min(ROOM.y + ROOM.h - pad, player.y));
+
+    camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
+    camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
+
+    // 2. Ovens Baking
+    const ovenMult = runtime.feverTimer > 0 ? 1.8 : 1;
+    if (runtime.oven1Ready.length < 6) {
+      runtime.oven1Prog += dt * (0.55 + (st.oven1Speed - 1) * 0.22) * ovenMult;
+      if (runtime.oven1Prog >= 1) {
+        runtime.oven1Prog = 0;
+        runtime.oven1Ready.push("normal");
+      }
+    }
+    if (st.oven2Unlocked && runtime.oven2Ready.length < 6) {
+      runtime.oven2Prog += dt * (0.48 + (st.oven2Speed - 1) * 0.22) * ovenMult;
+      if (runtime.oven2Prog >= 1) {
+        runtime.oven2Prog = 0;
+        runtime.oven2Ready.push("golden");
+      }
+    }
+
+    // 3. Player Interactions with Stations
+    const totalHeld = player.pizzas.length + player.boxes.length + player.dirtyPlates;
+
+    if (Math.hypot(player.x - STATIONS.oven1.padX, player.y - STATIONS.oven1.padY) < STATIONS.oven1.padR) {
+      if (runtime.oven1Ready.length > 0) {
+        if (player.dirtyPlates > 0) {
+          showStatus("DUMP TRASH FIRST!");
+        } else if (totalHeld >= st.carryCap) {
+          showStatus("MAX STACK!");
+        } else {
+          player.pizzas.push(runtime.oven1Ready.pop());
+          playSfx("pickup");
+        }
+      }
+    }
+
+    if (st.oven2Unlocked && Math.hypot(player.x - STATIONS.oven2.padX, player.y - STATIONS.oven2.padY) < STATIONS.oven2.padR) {
+      if (runtime.oven2Ready.length > 0) {
+        if (player.dirtyPlates > 0) {
+          showStatus("DUMP TRASH FIRST!");
+        } else if (totalHeld >= st.carryCap) {
+          showStatus("MAX STACK!");
+        } else {
+          player.pizzas.push(runtime.oven2Ready.pop());
+          playSfx("pickup");
+        }
+      }
+    }
+
+    if (st.packerUnlocked && Math.hypot(player.x - STATIONS.packer.padX, player.y - STATIONS.packer.padY) < STATIONS.packer.padR) {
+      if (player.pizzas.length > 0) {
+        runtime.packerProg += dt * (1.6 + (st.packerSpeed - 1) * 0.6);
+        if (runtime.packerProg >= 1) {
+          runtime.packerProg = 0;
+          const p = player.pizzas.pop();
+          player.boxes.push(p);
+          playSfx("pickup");
+          addFloatText(STATIONS.packer.x, STATIONS.packer.y - 35, "📦 BOXED!", "#38bdf8");
+        }
+      } else {
+        runtime.packerProg = 0;
+      }
+    }
+
+    if (Math.hypot(player.x - STATIONS.counter.serveX, player.y - STATIONS.counter.serveY) < STATIONS.counter.serveR) {
+      if (player.pizzas.length > 0 && runtime.counterPizzas.length < 10) {
+        runtime.counterPizzas.push(player.pizzas.pop());
+        playSfx("serve");
+      }
+    }
+
+    if (st.driveThruUnlocked && Math.hypot(player.x - STATIONS.driveThru.serveX, player.y - STATIONS.driveThru.serveY) < STATIONS.driveThru.serveR) {
+      if (player.boxes.length > 0 && runtime.driveThruBoxes.length < 8) {
+        runtime.driveThruBoxes.push(player.boxes.pop());
+        playSfx("serve");
+      } else if (player.pizzas.length > 0 && player.boxes.length === 0) {
+        showStatus("PACK IN BOXES FIRST!");
+      }
+    }
+
+    if (st.deliveryUnlocked && Math.hypot(player.x - STATIONS.delivery.serveX, player.y - STATIONS.delivery.serveY) < STATIONS.delivery.serveR) {
+      if (player.boxes.length > 0 && runtime.deliveryBoxes.length < 8) {
+        runtime.deliveryBoxes.push(player.boxes.pop());
+        playSfx("serve");
+      } else if (player.pizzas.length > 0 && player.boxes.length === 0) {
+        showStatus("PACK IN BOXES FIRST!");
+      }
+    }
+
+    const magnetRange = runtime.magnetTimer > 0 ? 220 : 0;
+    if (runtime.registerCash > 0 && Math.hypot(player.x - STATIONS.register.cashX, player.y - STATIONS.register.cashY) < STATIONS.register.cashR + magnetRange) {
+      earnCash(runtime.registerCash, STATIONS.register.x, STATIONS.register.y - 30, false);
+      runtime.registerCash = 0;
+    }
+    if (st.tipJarCash > 0 && Math.hypot(player.x - STATIONS.tipJar.grabX, player.y - STATIONS.tipJar.grabY) < STATIONS.tipJar.grabR + magnetRange) {
+      earnCash(st.tipJarCash, STATIONS.tipJar.x, STATIONS.tipJar.y - 30, false);
+      st.tipJarCash = 0;
+    }
+    if (runtime.driveThruCash > 0 && Math.hypot(player.x - STATIONS.driveThru.cashX, player.y - STATIONS.driveThru.cashY) < STATIONS.driveThru.cashR + magnetRange) {
+      earnCash(runtime.driveThruCash, STATIONS.driveThru.cashX, STATIONS.driveThru.cashY - 30, false);
+      runtime.driveThruCash = 0;
+    }
+    if (runtime.deliveryCash > 0 && Math.hypot(player.x - STATIONS.delivery.cashX, player.y - STATIONS.delivery.cashY) < STATIONS.delivery.cashR + magnetRange) {
+      earnCash(runtime.deliveryCash, STATIONS.delivery.cashX, STATIONS.delivery.cashY - 30, false);
+      runtime.deliveryCash = 0;
+    }
+
+    for (let i = 0; i < st.tablesUnlocked; i++) {
+      const t = TABLES[i];
+      const ts = runtime.tableStates[i];
+      if (Math.hypot(player.x - t.x, player.y - t.y) < 68) {
+        if (ts.cash > 0) {
+          earnCash(ts.cash, t.x, t.y - 35, true);
+          ts.cash = 0;
+        }
+        if (ts.dirtyPlates > 0 && player.pizzas.length === 0 && player.boxes.length === 0 && player.dirtyPlates < st.carryCap) {
+          const take = Math.min(ts.dirtyPlates, st.carryCap - player.dirtyPlates);
+          ts.dirtyPlates -= take;
+          player.dirtyPlates += take;
+          playSfx("pickup");
+        }
+      }
+    }
+
+    if (st.vipBoothUnlocked && Math.hypot(player.x - VIP_BOOTH.x, player.y - VIP_BOOTH.y) < 110) {
+      const vb = runtime.vipBoothState;
+      if (vb.cash > 0) {
+        earnCash(vb.cash, VIP_BOOTH.x, VIP_BOOTH.y - 45, true);
+        vb.cash = 0;
+      }
+      if (vb.dirtyPlates > 0 && player.pizzas.length === 0 && player.boxes.length === 0 && player.dirtyPlates < st.carryCap) {
+        const take = Math.min(vb.dirtyPlates, st.carryCap - player.dirtyPlates);
+        vb.dirtyPlates -= take;
+        player.dirtyPlates += take;
+        playSfx("pickup");
+      }
+    }
+
+    if (player.dirtyPlates > 0 && Math.hypot(player.x - STATIONS.trash.x, player.y - STATIONS.trash.y) < STATIONS.trash.r + 34) {
+      addFloatText(STATIONS.trash.x, STATIONS.trash.y - 30, "TRASHED " + player.dirtyPlates + " 🍽️", "#f87171");
+      player.dirtyPlates = 0;
+      playSfx("trash");
+    }
+
+    const pads = getFloorPads();
+    let stoodPad = null;
+    for (const p of pads) {
+      if (p.canBuy() && Math.hypot(player.x - p.x, player.y - p.y) < 48) {
+        stoodPad = p;
+        break;
+      }
+    }
+    if (stoodPad) {
+      if (G.cash >= stoodPad.cost) {
+        if (padHoldId !== stoodPad.id) {
+          padHoldId = stoodPad.id;
+          padHoldProg = 0;
+        }
+        padHoldProg += dt * 1.45;
+        if (padHoldProg >= 1) {
+          G.cash -= stoodPad.cost;
+          stoodPad.buy();
+          padHoldProg = 0;
+          padHoldId = null;
+          addBurst(stoodPad.x, stoodPad.y, "#4ade80", 14);
+          addFloatText(stoodPad.x, stoodPad.y - 35, "UNLOCKED!", "#4ade80");
+          advanceQuest("upgrade", 1);
+          playSfx("upgrade");
+          saveGame();
+        }
+      } else {
+        showStatus("NEED " + fmt(stoodPad.cost));
+      }
+    } else {
+      padHoldId = null;
+      padHoldProg = 0;
+    }
+
+    for (let i = runtime.crates.length - 1; i >= 0; i--) {
+      const c = runtime.crates[i];
+      if (Math.hypot(player.x - c.x, player.y - c.y) < 52) {
+        const prize = Math.round((150 + Math.random() * 250) * storeMult());
+        G.cash += prize;
+        G.gems += 2;
+        addBurst(c.x, c.y, "#facc15", 14);
+        addFloatText(c.x, c.y - 35, "🎁 +" + fmt(prize) + " & +2 💎!", "#fde047");
+        playSfx("upgrade");
+        runtime.crates.splice(i, 1);
+      }
+    }
+    for (let i = runtime.boosters.length - 1; i >= 0; i--) {
+      const b = runtime.boosters[i];
+      if (Math.hypot(player.x - b.x, player.y - b.y) < 48) {
+        if (b.type === "speed") {
+          runtime.speedBoostTimer = 15;
+          addFloatText(b.x, b.y - 30, "⚡ TURBO SHOES (15s)!", "#38bdf8");
+        } else {
+          runtime.magnetTimer = 18;
+          addFloatText(b.x, b.y - 30, "🧲 CASH MAGNET (18s)!", "#f472b6");
+        }
+        playSfx("upgrade");
+        runtime.boosters.splice(i, 1);
+      }
+    }
+
+    // 4. Spawn & Update Customers
+    runtime.spawnCustTimer -= dt;
+    if (runtime.spawnCustTimer <= 0) {
+      spawnCustomer();
+      runtime.spawnCustTimer = Math.max(1.4, 3.6 - st.tablesUnlocked * 0.25);
+    }
+
+    const queueCustomers = runtime.customers.filter(c => c.state === "toQueue" || c.state === "ordering");
+    for (let i = runtime.customers.length - 1; i >= 0; i--) {
+      const c = runtime.customers[i];
+      if (c.state === "toQueue" || c.state === "ordering") {
+        const qIdx = queueCustomers.indexOf(c);
+        const qx = STATIONS.counter.x - 40 + (qIdx % 2) * 18;
+        const qy = STATIONS.counter.y + 85 + qIdx * 56;
+        const arrived = moveToward(c, qx, qy, 175, dt);
+        if (arrived && qIdx === 0) {
+          c.state = "ordering";
+          const pIdx = runtime.counterPizzas.findIndex(p => p === c.wantType);
+          const fallbackIdx = pIdx !== -1 ? pIdx : (c.wantType === "normal" ? runtime.counterPizzas.indexOf("golden") : -1);
+          if (fallbackIdx !== -1) {
+            const servedType = runtime.counterPizzas.splice(fallbackIdx, 1)[0];
+            c.gotCount++;
+            if (c.gotCount >= c.wantCount) {
+              registerServeCombo();
+              advanceQuest("serve", 1);
+              const vipMult = c.isVip ? 2.5 : 1;
+              const orderCash = Math.round(pizzaUnitValue(servedType) * c.wantCount * vipMult);
+
+              let seated = false;
+              if (c.dineIn) {
+                if (c.isVip && st.vipBoothUnlocked && runtime.vipBoothState.dirtyPlates === 0 && runtime.vipBoothState.occupants.length < 4) {
+                  const used = runtime.vipBoothState.occupants.map(o => o.vipSeatIdx);
+                  const freeSeat = [0, 1, 2, 3].find(idx => !used.includes(idx));
+                  if (freeSeat !== undefined) {
+                    c.vipSeatIdx = freeSeat;
+                    runtime.vipBoothState.occupants.push(c);
+                    c.pendingCash = Math.round(orderCash * (st.drinksUnlocked ? 1.85 : 1.35));
+                    c.state = st.drinksUnlocked ? "toDrinks" : "toTable";
+                    seated = true;
+                  }
                 }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume().catch(() => {});
+                if (!seated) {
+                  for (let ti = 0; ti < st.tablesUnlocked; ti++) {
+                    const ts = runtime.tableStates[ti];
+                    if (!ts.occupied && ts.dirtyPlates === 0) {
+                      ts.occupied = true;
+                      c.tableIdx = ti;
+                      c.pendingCash = Math.round(orderCash * (st.drinksUnlocked ? 1.85 : 1.35));
+                      c.state = st.drinksUnlocked ? "toDrinks" : "toTable";
+                      seated = true;
+                      break;
+                    }
+                  }
                 }
-                if (!this.started && this.ctx) {
-                    this.started = true;
-                    this.startBgmLoop();
-                }
+              }
+              if (!seated) {
+                runtime.registerCash += orderCash;
+                c.state = "leaving";
+              }
+              playSfx("serve");
             }
+          }
+        }
+      } else if (c.state === "toDrinks") {
+        if (moveToward(c, STATIONS.drinks.x - 75, STATIONS.drinks.y, 185, dt)) {
+          addFloatText(c.x, c.y - 35, "+40% SODA!", "#38bdf8");
+          c.state = "toTable";
+        }
+      } else if (c.state === "toTable") {
+        const target = c.vipSeatIdx !== -1 ? VIP_BOOTH.seats[c.vipSeatIdx] : TABLES[c.tableIdx];
+        const tx = c.vipSeatIdx !== -1 ? target.x : target.seatX;
+        const ty = c.vipSeatIdx !== -1 ? target.y : target.seatY;
+        if (moveToward(c, tx, ty, 185, dt)) {
+          c.state = "eating";
+          c.eatTimer = 4.2;
+          if (c.vipSeatIdx !== -1) runtime.vipBoothState.pizzasOnTable += c.wantCount;
+          else runtime.tableStates[c.tableIdx].pizzasOnTable = c.wantCount;
+        }
+      } else if (c.state === "eating") {
+        c.eatTimer -= dt;
+        if (c.eatTimer <= 0) {
+          if (c.vipSeatIdx !== -1) {
+            const vb = runtime.vipBoothState;
+            vb.occupants = vb.occupants.filter(o => o !== c);
+            vb.pizzasOnTable = Math.max(0, vb.pizzasOnTable - c.wantCount);
+            vb.dirtyPlates += c.wantCount;
+            vb.cash += c.pendingCash;
+          } else {
+            const ts = runtime.tableStates[c.tableIdx];
+            ts.occupied = false;
+            ts.pizzasOnTable = 0;
+            ts.dirtyPlates += c.wantCount;
+            ts.cash += c.pendingCash;
+          }
+          c.state = "leaving";
+        }
+      } else if (c.state === "leaving") {
+        if (moveToward(c, 940, ROOM.y + ROOM.h + 90, 195, dt)) {
+          runtime.customers.splice(i, 1);
+        }
+      }
+    }
 
-            cycleTrack() {
-                this.init();
-                this.trackIndex = (this.trackIndex + 1) % 4;
-                const icons = ['🎵', '🎶', '🎷', '🔇'];
-                const labels = ['Marimba', 'Chill Cafe', 'Funky Rush', 'Muted'];
-                document.getElementById('bgmIcon').textContent = icons[this.trackIndex];
-                document.getElementById('bgmLabel').textContent = labels[this.trackIndex];
-            }
+    // 5. Drive-Thru Cars
+    runtime.spawnCarTimer -= dt;
+    if (runtime.spawnCarTimer <= 0) {
+      spawnCar();
+      runtime.spawnCarTimer = 5.5;
+    }
 
-            playNote(freq, duration, type = 'sine', vol = 0.055, delay = 0) {
-                if (!this.ctx || this.trackIndex === 3) return;
-                const now = this.ctx.currentTime + delay;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, now);
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.linearRampToValueAtTime(vol, now + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + duration + 0.02);
+    const activeCars = runtime.cars.filter(car => car.state !== "leaving");
+    for (let i = runtime.cars.length - 1; i >= 0; i--) {
+      const car = runtime.cars[i];
+      if (car.state === "approaching" || car.state === "ordering") {
+        const idx = activeCars.indexOf(car);
+        const targetY = STATIONS.driveThru.windowY + idx * 185;
+        if (Math.abs(car.y - targetY) > 4) {
+          car.y -= 230 * dt;
+          if (car.y < targetY) car.y = targetY;
+        } else if (idx === 0) {
+          car.state = "ordering";
+          const bIdx = runtime.driveThruBoxes.findIndex(b => b === car.wantType);
+          const fallback = bIdx !== -1 ? bIdx : (car.wantType === "normal" ? runtime.driveThruBoxes.indexOf("golden") : -1);
+          if (fallback !== -1) {
+            const box = runtime.driveThruBoxes.splice(fallback, 1)[0];
+            car.gotCount++;
+            if (car.gotCount >= car.wantCount) {
+              registerServeCombo();
+              advanceQuest("serve", 1);
+              const limoMult = car.isLimo ? 4.5 : 1.6;
+              runtime.driveThruCash += Math.round(pizzaUnitValue(box) * car.wantCount * limoMult);
+              car.state = "leaving";
+              playSfx("serve");
             }
+          }
+        }
+      } else if (car.state === "leaving") {
+        car.y -= 310 * dt;
+        if (car.y < -180) runtime.cars.splice(i, 1);
+      }
+    }
 
-            playSfx(freq1, freq2, dur = 0.12, type = 'triangle', vol = 0.085) {
-                if (!this.ctx || this.trackIndex === 3) return;
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq1, now);
-                if (freq2) osc.frequency.exponentialRampToValueAtTime(freq2, now + dur);
-                gain.gain.setValueAtTime(vol, now);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + dur + 0.02);
-            }
+    // 6. Delivery Scooter Riders
+    for (const r of runtime.riders) {
+      if (r.state === "waiting") {
+        if (runtime.deliveryBoxes.length > 0) {
+          r.boxType = runtime.deliveryBoxes.pop();
+          r.state = "delivering";
+          r.timer = 3.2;
+          playSfx("serve");
+        }
+      } else if (r.state === "delivering") {
+        r.y -= 320 * dt;
+        r.timer -= dt;
+        if (r.timer <= 0) {
+          runtime.deliveryCash += Math.round(pizzaUnitValue(r.boxType) * 1.9);
+          registerServeCombo();
+          advanceQuest("serve", 1);
+          r.state = "returning";
+        }
+      } else if (r.state === "returning") {
+        if (moveToward(r, STATIONS.delivery.roadX, 660, 300, dt)) {
+          r.state = "waiting";
+        }
+      }
+    }
 
-            pickup() { this.playSfx(460, 690, 0.08, 'sine', 0.08); }
-            pack() { this.playSfx(320, 640, 0.09, 'square', 0.06); }
-            drop() { this.playSfx(520, 380, 0.08, 'triangle', 0.08); }
-            serve() { this.playSfx(587, 880, 0.13, 'triangle', 0.09); }
-            cash() { this.playSfx(987, 1318, 0.10, 'sine', 0.07); }
-            trash() { this.playSfx(220, 110, 0.14, 'sawtooth', 0.06); }
-            honk() {
-                this.playNote(349.23, 0.12, 'sawtooth', 0.05, 0);
-                this.playNote(440.00, 0.18, 'sawtooth', 0.05, 0.14);
-            }
-            upgrade() {
-                this.playNote(523.25, 0.11, 'triangle', 0.09, 0);
-                this.playNote(659.25, 0.11, 'triangle', 0.09, 0.07);
-                this.playNote(783.99, 0.20, 'triangle', 0.10, 0.14);
-            }
-            fever() {
-                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-                    this.playNote(f, 0.16, 'triangle', 0.09, i * 0.06);
-                });
-            }
+    // 7. AI Chef Bots & Cleaner Bots
+    for (let i = 0; i < runtime.chefBots.length; i++) {
+      const bot = runtime.chefBots[i];
+      if (bot.pizzas.length === 0 && bot.boxes.length === 0) {
+        const targetOven = (i % 2 === 1 && st.oven2Unlocked && runtime.oven2Ready.length > 0) ? STATIONS.oven2 : STATIONS.oven1;
+        const ovenArr = targetOven === STATIONS.oven2 ? runtime.oven2Ready : runtime.oven1Ready;
+        if (moveToward(bot, targetOven.padX, targetOven.padY + 25, 210, dt)) {
+          if (ovenArr.length > 0) {
+            bot.pizzas.push(ovenArr.pop());
+          }
+        }
+      } else if (bot.pizzas.length > 0) {
+        const needsBoxes = st.packerUnlocked && (st.driveThruUnlocked || st.deliveryUnlocked) && (runtime.driveThruBoxes.length < 3 || runtime.deliveryBoxes.length < 3) && (i % 2 === 1 || runtime.counterPizzas.length >= 6);
+        if (needsBoxes) {
+          if (moveToward(bot, STATIONS.packer.padX, STATIONS.packer.padY + 20, 210, dt)) {
+            bot.boxes.push(bot.pizzas.pop());
+          }
+        } else if (runtime.counterPizzas.length < 10) {
+          if (moveToward(bot, STATIONS.counter.serveX, STATIONS.counter.serveY, 210, dt)) {
+            runtime.counterPizzas.push(bot.pizzas.pop());
+          }
+        }
+      } else if (bot.boxes.length > 0) {
+        const goDelivery = st.deliveryUnlocked && (!st.driveThruUnlocked || runtime.deliveryBoxes.length <= runtime.driveThruBoxes.length);
+        const dest = goDelivery ? STATIONS.delivery : STATIONS.driveThru;
+        if (moveToward(bot, dest.serveX, dest.serveY, 210, dt)) {
+          if (goDelivery) runtime.deliveryBoxes.push(bot.boxes.pop());
+          else runtime.driveThruBoxes.push(bot.boxes.pop());
+        }
+      }
+    }
 
-            startBgmLoop() {
-                const tracks = [
-                    {
-                        mel: [523.25, 0, 659.25, 783.99, 659.25, 0, 587.33, 659.25, 523.25, 0, 392.00, 440.00, 523.25, 587.33, 659.25, 0],
-                        bass: [130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0, 130.81, 0, 164.81, 0, 174.61, 0, 196.00, 0],
-                        mType: 'sine', bType: 'triangle'
-                    },
-                    {
-                        mel: [440.00, 0, 523.25, 0, 659.25, 587.33, 523.25, 0, 392.00, 0, 493.88, 0, 587.33, 523.25, 493.88, 0],
-                        bass: [110.00, 0, 164.81, 0, 130.81, 0, 196.00, 0, 98.00, 0, 146.83, 0, 123.47, 0, 146.83, 0],
-                        mType: 'triangle', bType: 'sine'
-                    },
-                    {
-                        mel: [587.33, 587.33, 0, 698.46, 880.00, 0, 783.99, 698.46, 587.33, 0, 523.25, 587.3
+    for (const cbot of runtime.cleanerBots) {
+      if (cbot.plates > 0) {
+        if (moveToward(cbot, STATIONS.trash.x - 45, STATIONS.trash.y, 220, dt)) {
+          cbot.plates = 0;
+        }
+      } else {
+        let dirtyPos = null;
+        if (st.vipBoothUnlocked && runtime.vipBoothState.dirtyPlates > 0) {
+          dirtyPos = { x: VIP_BOOTH.x, y: VIP_BOOTH.y - 75, isVip: true };
+        } else {
+          for (let ti = 0; ti < st.tablesUnlocked; ti++) {
+            if (runtime.tableStates[ti].dirtyPlates > 0) {
+              dirtyPos = { x: TABLES[ti].x, y: TABLES[ti].y - 52, ti };
+              break;
+            }
+          }
+        }
+        if (dirtyPos) {
+          if (moveToward(cbot, dirtyPos.x, dirtyPos.y, 220, dt)) {
+            if (dirtyPos.isVip && runtime.vipBoothState.dirtyPlates > 0) {
+              cbot.plates += runtime.vipBoothState.dirtyPlates;
+              runtime.vipBoothState.dirtyPlates = 0;
+            } else if (dirtyPos.ti !== undefined && runtime.tableStates[dirtyPos.ti].dirtyPlates > 0) {
+              cbot.plates += runtime.tableStates[dirtyPos.ti].dirtyPlates;
+              runtime.tableStates[dirtyPos.ti].dirtyPlates = 0;
+            }
+          }
+        }
+      }
+    }
+
+    // Cashier Manager auto-collection
+    if (st.cashierHired) {
+      if (runtime.registerCash > 0) {
+        earnCash(runtime.registerCash, STATIONS.register.x, STATIONS.register.y - 35, false);
+        runtime.registerCash = 0;
+      }
+      if (st.tipJarCash >= 25) {
+        earnCash(st.tipJarCash, STATIONS.tipJar.x, STATIONS.tipJar.y - 35, false);
+        st.tipJarCash = 0;
+      }
+      if (runtime.driveThruCash > 0) {
+        earnCash(runtime.driveThruCash, STATIONS.driveThru.cashX, STATIONS.driveThru.cashY - 35, false);
+        runtime.driveThruCash = 0;
+      }
+      if (runtime.deliveryCash > 0) {
+        earnCash(runtime.deliveryCash, STATIONS.delivery.cashX, STATIONS.delivery.cashY - 35, false);
+        runtime.deliveryCash = 0;
+      }
+    }
+
+    // 8. Random Crates & Boosters
+    runtime.crateTimer -= dt;
+    if (runtime.crateTimer <= 0) {
+      runtime.crateTimer = 26;
+      if (runtime.crates.length < 2) {
+        runtime.crates.push({
+          x: ROOM.x + 180 + Math.random() * (ROOM.w - 360),
+          y: ROOM.y + 340 + Math.random() * (ROOM.h - 480)
+        });
+      }
+    }
+    runtime.boosterTimer -= dt;
+    if (runtime.boosterTimer <= 0) {
+      runtime.boosterTimer = 20;
+      if (runtime.boosters.length < 2) {
+        runtime.boosters.push({
+          x: ROOM.x + 200 + Math.random() * (ROOM.w - 400),
+          y: ROOM.y + 340 + Math.random() * (ROOM.h - 480),
+          type: Math.random() < 0.5 ? "speed" : "magnet"
+        });
+      }
+    }
+
+    // Particles & Floating Texts
+    for (let i = runtime.particles.length - 1; i >= 0; i--) {
+      const p = runtime.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) runtime.particles.splice(i, 1);
+    }
+    for (let i = runtime.floatTexts.length - 1; i >= 0; i--) {
+      const ft = runtime.floatTexts[i];
+      ft.y -= 42 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) runtime.floatTexts.splice(i, 1);
+    }
+  }
+
+  // --- RENDERING ---
+  function drawPizzaDisc(x, y, type, scale) {
+    const r = 16 * (scale || 1);
+    ctx.fillStyle = type === "golden" ? "#f59e0b" : "#d97706";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = type === "golden" ? "#fef08a" : "#fde047";
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = type === "golden" ? "#ffffff" : "#dc2626";
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 2) * i + 0.4;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPizzaBox(x, y, type) {
+    ctx.fillStyle = type === "golden" ? "#fef08a" : "#f8fafc";
+    ctx.strokeStyle = type === "golden" ? "#d97706" : "#ef4444";
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(x - 16, y - 10, 32, 16);
+    ctx.strokeRect(x - 16, y - 10, 32, 16);
+  }
+
+  function drawCashStack(x, y, amount) {
+    if (amount <= 0) return;
+    const bills = Math.min(10, Math.max(1, Math.ceil(amount / (20 * storeMult()))));
+    for (let i = 0; i < bills; i++) {
+      const by = y - i * 4;
+      ctx.fillStyle = "#22c55e";
+      ctx.strokeStyle = "#14532d";
+      ctx.lineWidth = 2;
+      ctx.fillRect(x - 16, by - 9, 32, 18);
+      ctx.strokeRect(x - 16, by - 9, 32, 18);
+      ctx.fillStyle = "#dcfce7";
+      ctx.beginPath();
+      ctx.arc(x, by, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#bbf7d0";
+    ctx.font = "900 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(fmt(amount), x, y - bills * 4 - 12);
+  }
+
+  function drawCharacter(x, y, opts) {
+    const bob = Math.sin(opts.walkPhase || 0) * 3;
+    const swing = Math.sin(opts.walkPhase || 0) * 6;
+
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 22, 18, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath();
+    ctx.arc(x - 8, y + 18 + swing * 0.4, 6, 0, Math.PI * 2);
+    ctx.arc(x + 8, y + 18 - swing * 0.4, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = opts.shirt || "#ffffff";
+    ctx.strokeStyle = "#1c1917";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 14, y - 6 + bob, 28, 22, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    if (opts.apron) {
+      ctx.fillStyle = opts.apron;
+      ctx.fillRect(x - 10, y + 1 + bob, 20, 14);
+    }
+
+    const carrying = (opts.pizzas && opts.pizzas.length > 0) || (opts.boxes && opts.boxes.length > 0) || (opts.plates && opts.plates > 0);
+    ctx.fillStyle = "#fed7aa";
+    ctx.beginPath();
+    if (carrying) {
+      ctx.arc(x - 16, y - 6 + bob, 5.5, 0, Math.PI * 2);
+      ctx.arc(x + 16, y - 6 + bob, 5.5, 0, Math.PI * 2);
+    } else {
+      ctx.arc(x - 16, y + 6 + bob - swing * 0.3, 5.5, 0, Math.PI * 2);
+      ctx.arc(x + 16, y + 6 + bob + swing * 0.3, 5.5, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fed7aa";
+    ctx.beginPath();
+    ctx.arc(x, y - 18 + bob, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath();
+    ctx.arc(x - 5, y - 19 + bob, 2.2, 0, Math.PI * 2);
+    ctx.arc(x + 5, y - 19 + bob, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (opts.hat) {
+      ctx.fillStyle = opts.hat;
+      ctx.beginPath();
+      ctx.arc(x - 7, y - 34 + bob, 8, 0, Math.PI * 2);
+      ctx.arc(x + 7, y - 34 + bob, 8, 0, Math.PI * 2);
+      ctx.arc(x, y - 37 + bob, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - 11, y - 32 + bob, 22, 6);
+      ctx.strokeRect(x - 11, y - 32 + bob, 22, 6);
+    } else if (opts.hair) {
+      ctx.fillStyle = opts.hair;
+      ctx.beginPath();
+      ctx.arc(x, y - 22 + bob, 14, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (opts.isVip) {
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("👑", x, y - 36 + bob);
+    }
+
+    let stackY = y - 14 + bob;
+    if (opts.pizzas) {
+      for (let i = 0; i < opts.pizzas.length; i++) {
+        drawPizzaDisc(x, stackY, opts.pizzas[i], 0.95);
+        stackY -= 7;
+      }
+    }
+    if (opts.boxes) {
+      for (let i = 0; i < opts.boxes.length; i++) {
+        drawPizzaBox(x, stackY, opts.boxes[i]);
+        stackY -= 10;
+      }
+    }
+    if (opts.plates && opts.plates > 0) {
+      for (let i = 0; i < opts.plates; i++) {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(x, stackY, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        stackY -= 6;
+      }
+    }
+  }
+
+  function render() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = window.innerWidth;
+    const ch = window.innerHeight;
+    if (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = "#1c1917";
+    ctx.fillRect(0, 0, cw, ch);
+
+    buildFloorCache();
+
+    const zoom = cw < 640 ? 0.78 : 0.92;
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-camera.x, -camera.y);
+
+    if (floorCache) {
+      ctx.drawImage(floorCache, 0, 0);
+    }
+
+    const st = S();
+    const storeCfg = STORES_DATA[G.activeStore] || STORES_DATA[0];
+
+    ctx.fillStyle = storeCfg.wall;
+    const wt = 24;
+    ctx.fillRect(ROOM.x - wt, ROOM.y - wt, ROOM.w + wt * 2, wt);
+    ctx.fillRect(ROOM.x - wt, ROOM.y + ROOM.h, 850 - (ROOM.x - wt), wt);
+    ctx.fillRect(1030, ROOM.y + ROOM.h, (ROOM.x + ROOM.w + wt) - 1030, wt);
+    if (st.driveThruUnlocked) {
+      ctx.fillRect(ROOM.x - wt, ROOM.y, wt, 600 - ROOM.y);
+      ctx.fillRect(ROOM.x - wt, 720, wt, (ROOM.y + ROOM.h) - 720);
+    } else {
+      ctx.fillRect(ROOM.x - wt, ROOM.y, wt, ROOM.h);
+    }
+    if (st.deliveryUnlocked) {
+      ctx.fillRect(ROOM.x + ROOM.w, ROOM.y, wt, 600 - ROOM.y);
+      ctx.fillRect(ROOM.x + ROOM.w, 720, wt, (ROOM.y + ROOM.h) - 720);
+    } else {
+      ctx.fillRect(ROOM.x + ROOM.w, ROOM.y, wt, ROOM.h);
+    }
+
+    // Floor Upgrade Pads
+    for (const p of getFloorPads()) {
+      if (!p.canBuy()) continue;
+      const affordable = G.cash >= p.cost;
+      ctx.fillStyle = affordable ? "rgba(34, 197, 94, 0.22)" : "rgba(255, 255, 255, 0.08)";
+      ctx.strokeStyle = affordable ? "#4ade80" : "#a8a29e";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (padHoldId === p.id && padHoldProg > 0) {
+        ctx.fillStyle = "rgba(74, 222, 128, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.arc(p.x, p.y, 44, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * padHoldProg);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(p.label, p.x, p.y - 6);
+      ctx.fillStyle = affordable ? "#86efac" : "#fde047";
+      ctx.fillText(fmt(p.cost), p.x, p.y + 11);
+      ctx.fillStyle = "#d6d3d1";
+      ctx.font = "700 10px sans-serif";
+      ctx.fillText(p.sub, p.x, p.y + 24);
+    }
+
+    // Brick Oven #1
+    ctx.fillStyle = "#991b1b";
+    ctx.strokeStyle = "#450a0a";
+    ctx.lineWidth = 4;
+    ctx.fillRect(STATIONS.oven1.x - 75, STATIONS.oven1.y - 50, 150, 100);
+    ctx.strokeRect(STATIONS.oven1.x - 75, STATIONS.oven1.y - 50, 150, 100);
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.arc(STATIONS.oven1.x, STATIONS.oven1.y + 18, 28, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("BRICK OVEN 1", STATIONS.oven1.x, STATIONS.oven1.y - 24);
+    ctx.fillStyle = "#292524";
+    ctx.fillRect(STATIONS.oven1.x - 50, STATIONS.oven1.y + 30, 100, 10);
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(STATIONS.oven1.x - 50, STATIONS.oven1.y + 30, 100 * runtime.oven1Prog, 10);
+    for (let i = 0; i < runtime.oven1Ready.length; i++) {
+      drawPizzaDisc(STATIONS.oven1.padX, STATIONS.oven1.padY - i * 7, runtime.oven1Ready[i], 0.9);
+    }
+
+    // Brick Oven #2
+    if (st.oven2Unlocked) {
+      ctx.fillStyle = "#b45309";
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 4;
+      ctx.fillRect(STATIONS.oven2.x - 75, STATIONS.oven2.y - 50, 150, 100);
+      ctx.strokeRect(STATIONS.oven2.x - 75, STATIONS.oven2.y - 50, 150, 100);
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(STATIONS.oven2.x, STATIONS.oven2.y + 18, 28, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 13px sans-serif";
+      ctx.fillText("GOLD OVEN 2", STATIONS.oven2.x, STATIONS.oven2.y - 24);
+      ctx.fillStyle = "#292524";
+      ctx.fillRect(STATIONS.oven2.x - 50, STATIONS.oven2.y + 30, 100, 10);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(STATIONS.oven2.x - 50, STATIONS.oven2.y + 30, 100 * runtime.oven2Prog, 10);
+      for (let i = 0; i < runtime.oven2Ready.length; i++) {
+        drawPizzaDisc(STATIONS.oven2.padX, STATIONS.oven2.padY - i * 7, runtime.oven2Ready[i], 0.9);
+      }
+    }
+
+    // Packaging Table
+    if (st.packerUnlocked) {
+      ctx.fillStyle = "#0369a1";
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 3.5;
+      ctx.fillRect(STATIONS.packer.x - 85, STATIONS.packer.y - 45, 170, 90);
+      ctx.strokeRect(STATIONS.packer.x - 85, STATIONS.packer.y - 45, 170, 90);
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 13px sans-serif";
+      ctx.fillText("📦 BOX PACKER", STATIONS.packer.x, STATIONS.packer.y - 14);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "700 11px sans-serif";
+      ctx.fillText("Stand here to box", STATIONS.packer.x, STATIONS.packer.y + 6);
+      if (runtime.packerProg > 0) {
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(STATIONS.packer.x - 55, STATIONS.packer.y + 20, 110, 10);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(STATIONS.packer.x - 55, STATIONS.packer.y + 20, 110 * runtime.packerProg, 10);
+      }
+    }
+
+    // Service Counter, Register & Tip Jar
+    ctx.fillStyle = "#78350f";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 4;
+    ctx.fillRect(STATIONS.counter.x - 140, STATIONS.counter.y - 40, 420, 80);
+    ctx.strokeRect(STATIONS.counter.x - 140, STATIONS.counter.y - 40, 420, 80);
+    ctx.fillStyle = "#fef3c7";
+    ctx.font = "900 14px sans-serif";
+    ctx.fillText("ORDER COUNTER", STATIONS.counter.x - 20, STATIONS.counter.y + 5);
+
+    for (let i = 0; i < runtime.counterPizzas.length; i++) {
+      drawPizzaDisc(STATIONS.counter.serveX - 40 + (i % 3) * 36, STATIONS.counter.y - 8 - Math.floor(i / 3) * 7, runtime.counterPizzas[i], 0.85);
+    }
+
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(STATIONS.register.x - 24, STATIONS.register.y - 24, 48, 44);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(STATIONS.register.x - 16, STATIONS.register.y - 18, 32, 14);
+    drawCashStack(STATIONS.register.cashX, STATIONS.register.cashY, runtime.registerCash);
+
+    if (st.cashierHired) {
+      drawCharacter(STATIONS.register.x, STATIONS.register.y + 55, { shirt: "#1e3a8a", apron: "#facc15", hair: "#1c1917", walkPhase: 0 });
+    }
+
+    ctx.fillStyle = "rgba(186, 230, 253, 0.45)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(STATIONS.tipJar.x - 16, STATIONS.tipJar.y - 18, 32, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 11px sans-serif";
+    ctx.fillText("TIPS", STATIONS.tipJar.x, STATIONS.tipJar.y - 23);
+    if (st.tipJarCash > 0) {
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText(fmt(st.tipJarCash), STATIONS.tipJar.x, STATIONS.tipJar.y + 5);
+    }
+
+    // Trash Can
+    ctx.fillStyle = "#475569";
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(STATIONS.trash.x, STATIONS.trash.y, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 12px sans-serif";
+    ctx.fillText("TRASH", STATIONS.trash.x, STATIONS.trash.y + 4);
+
+    // Soda & Sides Bar
+    if (st.drinksUnlocked) {
+      ctx.fillStyle = "#be185d";
+      ctx.strokeStyle = "#f9a8d4";
+      ctx.lineWidth = 3.5;
+      ctx.fillRect(STATIONS.drinks.x - 60, STATIONS.drinks.y - 45, 120, 90);
+      ctx.strokeRect(STATIONS.drinks.x - 60, STATIONS.drinks.y - 45, 120, 90);
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 13px sans-serif";
+      ctx.fillText("🥤 SODA BAR", STATIONS.drinks.x, STATIONS.drinks.y - 6);
+      ctx.fillStyle = "#fbcfe8";
+      ctx.font = "800 11px sans-serif";
+      ctx.fillText("+40% DINE-IN", STATIONS.drinks.x, STATIONS.drinks.y + 14);
+    }
+
+    // Drive-Thru Window & Boxes
+    if (st.driveThruUnlocked) {
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(STATIONS.driveThru.windowX - 18, STATIONS.driveThru.windowY - 58, 36, 116);
+      for (let i = 0; i < runtime.driveThruBoxes.length; i++) {
+        drawPizzaBox(STATIONS.driveThru.serveX, STATIONS.driveThru.serveY - i * 10, runtime.driveThruBoxes[i]);
+      }
+      drawCashStack(STATIONS.driveThru.cashX, STATIONS.driveThru.cashY, runtime.driveThruCash);
+    }
+
+    // Delivery Dock & Boxes
+    if (st.deliveryUnlocked) {
+      ctx.fillStyle = "#ea580c";
+      ctx.fillRect(STATIONS.delivery.windowX - 18, STATIONS.delivery.windowY - 58, 36, 116);
+      for (let i = 0; i < runtime.deliveryBoxes.length; i++) {
+        drawPizzaBox(STATIONS.delivery.serveX, STATIONS.delivery.serveY - i * 10, runtime.deliveryBoxes[i]);
+      }
+      drawCashStack(STATIONS.delivery.cashX, STATIONS.delivery.cashY, runtime.deliveryCash);
+    }
+
+    // Dining Tables
+    for (let i = 0; i < st.tablesUnlocked; i++) {
+      const t = TABLES[i];
+      const ts = runtime.tableStates[i];
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.arc(t.seatX, t.seatY, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fffbeb";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (ts.pizzasOnTable > 0) drawPizzaDisc(t.x, t.y, "normal", 0.85);
+      if (ts.dirtyPlates > 0) {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "900 11px sans-serif";
+        ctx.fillText("DIRTY", t.x, t.y + 4);
+      }
+      drawCashStack(t.x + 34, t.y - 18, ts.cash);
+    }
+
+    // VIP Banquet Booth
+    if (st.vipBoothUnlocked) {
+      const vb = runtime.vipBoothState;
+      for (const s of VIP_BOOTH.seats) {
+        ctx.fillStyle = "#7e22ce";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#fef08a";
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(VIP_BOOTH.x - 85, VIP_BOOTH.y - 60, 170, 120, 20);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#854d0e";
+      ctx.font = "900 14px sans-serif";
+      ctx.fillText("👑 VIP BOOTH", VIP_BOOTH.x, VIP_BOOTH.y + 4);
+      if (vb.pizzasOnTable > 0) drawPizzaDisc(VIP_BOOTH.x, VIP_BOOTH.y - 22, "golden", 0.9);
+      if (vb.dirtyPlates > 0) {
+        ctx.fillStyle = "#dc2626";
+        ctx.fillText("DIRTY x" + vb.dirtyPlates, VIP_BOOTH.x, VIP_BOOTH.y + 24);
+      }
+      drawCashStack(VIP_BOOTH.x + 65, VIP_BOOTH.y - 35, vb.cash);
+    }
+
+    // Mystery Crates & Boosters
+    for (const c of runtime.crates) {
+      ctx.font = "36px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🎁", c.x, c.y + 12);
+    }
+    for (const b of runtime.boosters) {
+      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "30px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(b.type === "speed" ? "⚡" : "🧲", b.x, b.y + 10);
+    }
+
+    // Drive-Thru Cars
+    for (const car of runtime.cars) {
+      const h = car.isLimo ? 145 : 105;
+      ctx.fillStyle = car.color;
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(car.x - 36, car.y - h / 2, 72, h, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(car.x - 26, car.y - h / 2 + 18, 52, 24);
+      if (car.state === "ordering") {
+        ctx.fillStyle = "#18181b";
+        ctx.beginPath();
+        ctx.roundRect(car.x - 34, car.y - h / 2 - 36, 68, 28, 10);
+        ctx.fill();
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("📦 x" + (car.wantCount - car.gotCount), car.x, car.y - h / 2 - 17);
+      }
+    }
+
+    // Delivery Scooter Riders
+    for (const r of runtime.riders) {
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.roundRect(r.x - 14, r.y - 26, 28, 52, 10);
+      ctx.fill();
+      drawCharacter(r.x, r.y, { shirt: "#ea580c", hat: "#facc15", walkPhase: 0 });
+    }
+
+    // Chef Bots & Cleaner Bots
+    for (const bot of runtime.chefBots) {
+      drawCharacter(bot.x, bot.y, { shirt: "#38bdf8", apron: "#0284c7", hat: "#e0f2fe", pizzas: bot.pizzas, boxes: bot.boxes, walkPhase: bot.walkPhase });
+    }
+    for (const cbot of runtime.cleanerBots) {
+      drawCharacter(cbot.x, cbot.y, { shirt: "#a855f7", apron: "#6b21a8", hat: "#f3e8ff", plates: cbot.plates, walkPhase: cbot.walkPhase });
+    }
+
+    // Customers
+    for (const c of runtime.customers) {
+      drawCharacter(c.x, c.y, { shirt: c.shirt, hair: c.hair, isVip: c.isVip, walkPhase: c.walkPhase });
+      if (c.state === "toQueue" || c.state === "ordering") {
+        ctx.fillStyle = "rgba(24, 24, 27, 0.9)";
+        ctx.beginPath();
+        ctx.roundRect(c.x - 30, c.y - 68, 60, 26, 10);
+        ctx.fill();
+        ctx.fillStyle = c.wantType === "golden" ? "#fde047" : "#fff";
+        ctx.font = "900 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText((c.wantType === "golden" ? "🌟" : "🍕") + " x" + (c.wantCount - c.gotCount), c.x, c.y - 50);
+      }
+    }
+
+    // Player Chef
+    drawCharacter(player.x, player.y, {
+      shirt: sk.shirt,
+      apron: sk.apron,
+      hat: sk.hat,
+      pizzas: player.pizzas,
+      boxes: player.boxes,
+      plates: player.dirtyPlates,
+      walkPhase: player.walkPhase
+    });
+
+    if (runtime.statusTimer > 0 && runtime.statusPill) {
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.roundRect(player.x - 75, player.y - 78, 150, 26, 12);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(runtime.statusPill, player.x, player.y - 61);
+    }
+
+    // Particles & Floating Texts
+    for (const p of runtime.particles) {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life * 2);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const ft of runtime.floatTexts) {
+      ctx.fillStyle = ft.color;
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 3;
+      ctx.font = "900 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+
+    ctx.restore(); // End world camera
+
+    // Fever Golden Border Aura
+    if (runtime.feverTimer > 0) {
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, cw - 10, ch - 10);
+    }
+
+    // Virtual Joystick Visual (Screen Space)
+    if (joy.active) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(joy.startX, joy.startY, 54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(251, 191, 36, 0.85)";
+      ctx.beginPath();
+      ctx.arc(joy.startX + joy.dx * 54, joy.startY + joy.dy * 54, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mini-Map Radar (Bottom Right)
+    const mmW = 132;
+    const mmH = 94;
+    const mmX = cw - mmW - 14;
+    const mmY = ch - mmH - 14;
+    ctx.fillStyle = "rgba(18, 14, 11, 0.86)";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(mmX, mmY, mmW, mmH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    const sx = mmW / WORLD_W;
+    const sy = mmH / WORLD_H;
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fillRect(mmX + ROOM.x * sx, mmY + ROOM.y * sy, ROOM.w * sx, ROOM.h * sy);
+
+    ctx.fillStyle = "#f97316";
+    ctx.fillRect(mmX + STATIONS.oven1.x * sx - 3, mmY + STATIONS.oven1.y * sy - 3, 6, 6);
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(mmX + STATIONS.register.x * sx - 3, mmY + STATIONS.register.y * sy - 3, 6, 6);
+
+    ctx.fillStyle = "#38bdf8";
+    for (const c of runtime.customers) {
+      ctx.fillRect(mmX + c.x * sx - 1.5, mmY + c.y * sy - 1.5, 3, 3);
+    }
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(mmX + player.x * sx, mmY + player.y * sy, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // --- HUD & MODALS ---
+  function updateHud() {
+    document.getElementById("cashText").textContent = fmt(G.cash);
+    document.getElementById("gemText").textContent = G.gems;
+    const stCfg = STORES_DATA[G.activeStore] || STORES_DATA[0];
+    document.getElementById("storeNameHud").textContent = stCfg.name;
+    document.getElementById("levelText").textContent = "Lv." + G.level;
+    const req = 80 + (G.level - 1) * 55;
+    document.getElementById("xpFill").style.width = Math.min(100, (G.xp / req) * 100) + "%";
+
+    const q = QUESTS[G.questIdx % QUESTS.length];
+    document.getElementById("questTitle").textContent = "MISSION " + (G.questIdx + 1);
+    document.getElementById("questDesc").textContent = q.desc + " (" + Math.min(G.questProgress, q.target) + "/" + q.target + ")";
+    document.getElementById("questReward").textContent = "+" + fmt(Math.round(q.reward * storeMult()));
+
+    const comboEl = document.getElementById("comboBanner");
+    if (runtime.feverTimer > 0) {
+      comboEl.style.display = "block";
+      comboEl.textContent = "🔥 FEVER RUSH ACTIVE! (" + Math.ceil(runtime.feverTimer) + "s)";
+    } else if (runtime.combo >= 2) {
+      comboEl.style.display = "block";
+      comboEl.textContent = "🔥 " + runtime.combo + "x COMBO STREAK!";
+    } else {
+      comboEl.style.display = "none";
+    }
+
+    const canFreeSpin = Date.now() - G.lastSpinTime >= 60000;
+    document.getElementById("spinBadge").style.display = canFreeSpin ? "inline-block" : "none";
+  }
+
+  function renderHrModal() {
+    const st = S();
+    const mult = storeMult();
+    const items = [
+      {
+        name: "🍕 Gourmet Pizza Recipe (Lv." + st.priceLv + ")",
+        desc: "Increases base cash earned from every pizza sold.",
+        cost: Math.round(70 * Math.pow(1.6, st.priceLv - 1) * mult),
+        canBuy: () => st.priceLv < 50,
+        buy: () => { st.priceLv++; advanceQuest("upgrade", 1); }
+      },
+      {
+        name: "🤖 Hire Chef Bot (" + st.chefBots + "/4)",
+        desc: "Automatically moves baked pizzas from ovens to counters & packers.",
+        cost: Math.round(280 * Math.pow(2.1, st.chefBots) * mult),
+        canBuy: () => st.chefBots < 4,
+        buy: () => { st.chefBots++; syncStaffEntities(); advanceQuest("hire", 1); }
+      },
+      {
+        name: "💼 Hire Cashier Manager (" + (st.cashierHired ? "HIRED" : "0/1") + ")",
+        desc: "Automatically collects cash from Register, Tip Jar, Drive-Thru & Delivery.",
+        cost: Math.round(420 * mult),
+        canBuy: () => !st.cashierHired,
+        buy: () => { st.cashierHired = true; advanceQuest("hire", 1); }
+      },
+      {
+        name: "🧹 Hire Cleaner Bot (" + st.cleanerBots + "/3)",
+        desc: "Automatically collects dirty plates from tables and dumps them in trash.",
+        cost: Math.round(340 * Math.pow(2.0, st.cleanerBots) * mult),
+        canBuy: () => st.cleanerBots < 3,
+        buy: () => { st.cleanerBots++; syncStaffEntities(); advanceQuest("hire", 1); }
+      },
+      {
+        name: "🛵 Hire Delivery Rider (" + st.riders + "/3)",
+        desc: "Delivers boxed pizzas from the Delivery Dock for 1.9x cash.",
+        cost: Math.round(550 * Math.pow(2.0, st.riders) * mult),
+        canBuy: () => st.deliveryUnlocked && st.riders < 3,
+        lockedText: !st.deliveryUnlocked ? "UNLOCK DOCK FIRST" : null,
+        buy: () => { st.riders++; syncStaffEntities(); advanceQuest("hire", 1); }
+      },
+      {
+        name: "📦 Box Packer Speed (Lv." + st.packerSpeed + ")",
+        desc: "Packs pizzas into boxes much faster at the Packaging Table.",
+        cost: Math.round(180 * Math.pow(1.7, st.packerSpeed - 1) * mult),
+        canBuy: () => st.packerUnlocked && st.packerSpeed < 15,
+        lockedText: !st.packerUnlocked ? "UNLOCK BOX TABLE" : null,
+        buy: () => { st.packerSpeed++; advanceQuest("upgrade", 1); }
+      },
+      {
+        name: "🌟 Golden Oven Speed (Lv." + st.oven2Speed + ")",
+        desc: "Bakes 2.5x value Golden Truffle Pizzas faster.",
+        cost: Math.round(260 * Math.pow(1.7, st.oven2Speed - 1) * mult),
+        canBuy: () => st.oven2Unlocked && st.oven2Speed < 20,
+        lockedText: !st.oven2Unlocked ? "UNLOCK GOLD OVEN" : null,
+        buy: () => { st.oven2Speed++; advanceQuest("upgrade", 1); }
+      }
+    ];
+
+    const list = document.getElementById("hrList");
+    list.innerHTML = "";
+    for (const it of items) {
+      const card = document.createElement("div");
+      card.className = "upgradeCard";
+      const ok = it.canBuy();
+      const btnText = it.lockedText ? it.lockedText : (ok ? fmt(it.cost) : "MAXED");
+      card.innerHTML = `<div class="upgradeInfo"><h3>${it.name}</h3><p>${it.desc}</p></div>`;
+      const btn = document.createElement("button");
+      btn.className = "buyBtn";
+      btn.textContent = btnText;
+      btn.disabled = !ok || G.cash < it.cost;
+      btn.onclick = () => {
+        if (!it.canBuy() || G.cash < it.cost) return;
+        G.cash -= it.cost;
+        it.buy();
+        playSfx("upgrade");
+        saveGame();
+        renderHrModal();
+      };
+      card.appendChild(btn);
+      list.appendChild(card);
+    }
+  }
+
+  function renderStoresModal() {
+    const list = document.getElementById("storesList");
+    list.innerHTML = "";
+    for (const st of STORES_DATA) {
+      const unlocked = G.unlockedStores.includes(st.id);
+      const active = G.activeStore === st.id;
+      const card = document.createElement("div");
+      card.className = "upgradeCard";
+      card.innerHTML = `<div class="upgradeInfo"><h3>${st.name} (${st.mult}x Profit)</h3><p>${st.desc}</p></div>`;
+      const btn = document.createElement("button");
+      btn.className = "buyBtn" + (active ? " activeStore" : "");
+      if (active) {
+        btn.textContent = "ACTIVE";
+        btn.disabled = true;
+      } else if (unlocked) {
+        btn.textContent = "SWITCH";
+      } else {
+        btn.textContent = fmt(st.unlockCost);
+        btn.disabled = G.cash < st.unlockCost;
+      }
+      btn.onclick = () => {
+        if (active) return;
+        if (!unlocked) {
+          if (G.cash < st.unlockCost) return;
+          G.cash -= st.unlockCost;
+          G.unlockedStores.push(st.id);
+          G.storeStates[st.id] = createDefaultStoreState();
+        }
+        G.activeStore = st.id;
+        initStoreRuntime();
+        playSfx("upgrade");
+        saveGame();
+        renderStoresModal();
+      };
+      card.appendChild(btn);
+      list.appendChild(card);
+    }
+  }
+
+  function renderSkinsModal() {
+    const list = document.getElementById("skinsList");
+    list.innerHTML = "";
+    for (const sk of SKINS_DATA) {
+      const unlocked = G.unlockedSkins.includes(sk.id);
+      const equipped = G.activeSkin === sk.id;
+      const card = document.createElement("div");
+      card.className = "upgradeCard";
+      card.innerHTML = `<div class="upgradeInfo"><h3>${sk.name}</h3><p>${sk.perk}</p></div>`;
+      const btn = document.createElement("button");
+      btn.className = "buyBtn" + (equipped ? " activeStore" : "");
+      if (equipped) {
+        btn.textContent = "EQUIPPED";
+        btn.disabled = true;
+      } else if (unlocked) {
+        btn.textContent = "EQUIP";
+      } else {
+        btn.textContent = sk.costType === "gem" ? ("💎 " + sk.cost) : fmt(sk.cost);
+        btn.disabled = sk.costType === "gem" ? (G.gems < sk.cost) : (G.cash < sk.cost);
+      }
+      btn.onclick = () => {
+        if (equipped) return;
+        if (!unlocked) {
+          if (sk.costType === "gem") {
+            if (G.gems < sk.cost) return;
+            G.gems -= sk.cost;
+          } else {
+            if (G.cash < sk.cost) return;
+            G.cash -= sk.cost;
+          }
+          G.unlockedSkins.push(sk.id);
+        }
+        G.activeSkin = sk.id;
+        playSfx("upgrade");
+        saveGame();
+        renderSkinsModal();
+      };
+      card.appendChild(btn);
+      list.appendChild(card);
+    }
+  }
+
+  // --- LUCKY WHEEL ---
+  let wheelAngle = 0;
+  let spinning = false;
+
+  function drawWheel() {
+    const wc = document.getElementById("wheelCanvas");
+    if (!wc) return;
+    const wctx = wc.getContext("2d");
+    const cx = 130, cy = 130, r = 122;
+    wctx.clearRect(0, 0, 260, 260);
+    const slice = (Math.PI * 2) / WHEEL_PRIZES.length;
+    for (let i = 0; i < WHEEL_PRIZES.length; i++) {
+      const a0 = wheelAngle + i * slice;
+      const a1 = a0 + slice;
+      wctx.fillStyle = WHEEL_PRIZES[i].color;
+      wctx.beginPath();
+      wctx.moveTo(cx, cy);
+      wctx.arc(cx, cy, r, a0, a1);
+      wctx.closePath();
+      wctx.fill();
+      wctx.strokeStyle = "#fff";
+      wctx.lineWidth = 2;
+      wctx.stroke();
+
+      wctx.save();
+      wctx.translate(cx, cy);
+      wctx.rotate(a0 + slice / 2);
+      wctx.fillStyle = "#fff";
+      wctx.font = "900 12px sans-serif";
+      wctx.textAlign = "right";
+      wctx.fillText(WHEEL_PRIZES[i].label, r - 12, 4);
+      wctx.restore();
+    }
+    wctx.fillStyle = "#fef08a";
+    wctx.beginPath();
+    wctx.moveTo(cx - 12, 4);
+    wctx.lineTo(cx + 12, 4);
+    wctx.lineTo(cx, 26);
+    wctx.closePath();
+    wctx.fill();
+  }
+
+  function updateSpinModalUi() {
+    drawWheel();
+    const btn = document.getElementById("spinActionBtn");
+    const free = Date.now() - G.lastSpinTime >= 60000;
+    if (spinning) {
+      btn.disabled = true;
+      btn.textContent = "SPINNING...";
+    } else if (free) {
+      btn.disabled = false;
+      btn.textContent = "🎡 FREE SPIN!";
+    } else {
+      btn.disabled = G.gems < 5;
+      btn.textContent = "💎 SPIN (5 GEMS)";
+    }
+  }
+
+  document.getElementById("spinActionBtn").onclick = () => {
+    if (spinning) return;
+    const free = Date.now() - G.lastSpinTime >= 60000;
+    if (!free) {
+      if (G.gems < 5) return;
+      G.gems -= 5;
+    } else {
+      G.lastSpinTime = Date.now();
+    }
+    spinning = true;
+    updateSpinModalUi();
+    const targetRot = wheelAngle + Math.PI * 8 + Math.random() * Math.PI * 2;
+    const startRot = wheelAngle;
+    const startT = performance.now();
+    const dur = 2400;
+
+    function animWheel(now) {
+      const t = Math.min(1, (now - startT) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      wheelAngle = startRot + (targetRot - startRot) * ease;
+      drawWheel();
+      if (t < 1) {
+        requestAnimationFrame(animWheel);
+      } else {
+        spinning = false;
+        const slice = (Math.PI * 2) / WHEEL_PRIZES.length;
+        const pointerAngle = (-Math.PI / 2 - wheelAngle) % (Math.PI * 2);
+        const norm = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+        const idx = Math.floor(norm / slice) % WHEEL_PRIZES.length;
+        const prize = WHEEL_PRIZES[idx];
+        if (prize.type === "cash") {
+          const amt = Math.round(prize.val * storeMult());
+          G.cash += amt;
+          document.getElementById("spinResultText").textContent = "🎉 WON +" + fmt(amt) + "!";
+        } else if (prize.type === "gem") {
+          G.gems += prize.val;
+          document.getElementById("spinResultText").textContent = "🎉 WON +" + prize.val + " GEMS!";
+        } else if (prize.type === "fever") {
+          runtime.feverTimer = prize.val;
+          document.getElementById("spinResultText").textContent = "🔥 FEVER RUSH ACTIVATED!";
+        } else if (prize.type === "speed") {
+          runtime.speedBoostTimer = prize.val;
+          document.getElementById("spinResultText").textContent = "⚡ TURBO SHOES ACTIVATED!";
+        }
+        playSfx("upgrade");
+        saveGame();
+        updateSpinModalUi();
+      }
+    }
+    requestAnimationFrame(animWheel);
+  };
+
+  // --- MODAL OPEN / CLOSE BINDINGS ---
+  function openModal(id) {
+    ensureAudio();
+    endJoystick(null);
+    document.getElementById(id).classList.add("open");
+  }
+
+  document.querySelectorAll("[data-close]").forEach(btn => {
+    btn.onclick = () => {
+      document.getElementById(btn.getAttribute("data-close")).classList.remove("open");
+    };
+  });
+  document.querySelectorAll(".modalBackdrop").forEach(bg => {
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) bg.classList.remove("open");
+    });
+  });
+
+  document.getElementById("openHrBtn").onclick = () => { renderHrModal(); openModal("hrModal"); };
+  document.getElementById("openStoresBtn").onclick = () => { renderStoresModal(); openModal("storesModal"); };
+  document.getElementById("openSpinBtn").onclick = () => { updateSpinModalUi(); openModal("spinModal"); };
+  document.getElementById("openSkinsBtn").onclick = () => { renderSkinsModal(); openModal("skinsModal"); };
+  document.getElementById("openHelpBtn").onclick = () => { openModal("helpModal"); };
+
+  const audioBtn = document.getElementById("audioBtn");
+  function refreshAudioBtn() {
+    audioBtn.textContent = G.audioMode === 0 ? "🔇 MUTED" : (G.audioMode === 1 ? "🔊 BGM 1" : "🎵 BGM 2");
+  }
+  audioBtn.onclick = () => {
+    ensureAudio();
+    G.audioMode = (G.audioMode + 1) % 3;
+    refreshAudioBtn();
+    saveGame();
+  };
+
+  let disableAutoSave = false;
+  document.getElementById("resetSaveBtn").onclick = () => {
+    disableAutoSave = true;
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  };
+
+  window.addEventListener("beforeunload", () => { if (!disableAutoSave) saveGame(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !disableAutoSave) saveGame();
+  });
+
+  // --- BOOTSTRAP & MAIN LOOP ---
+  loadGame();
+  refreshAudioBtn();
+  initStoreRuntime();
+  startBgmLoop();
+
+  let lastTime = performance.now();
+  function gameLoop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    updateSimulation(dt);
+    render();
+    updateHud();
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
