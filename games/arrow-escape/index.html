@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Arrow Escape</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#202631;font-family:Arial,sans-serif;padding:18px 14px 30px}
+.app{max-width:460px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.brand{font-size:21px;font-weight:900;letter-spacing:-.7px}
+.brand span{color:#5489f5}
+.tag{font-size:11px;font-weight:bold;color:#6381b5;background:#edf3ff;padding:9px 12px;border-radius:20px}
+h1{font-size:28px;margin:0 0 6px;letter-spacing:-1px}
+.subtitle{color:#89919d;font-size:13px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.stat{background:#f5f7fa;border:1px solid #edf0f4;border-radius:15px;padding:12px 5px;text-align:center}
+.stat small{display:block;font-size:10px;color:#929aa5;text-transform:uppercase;letter-spacing:.7px;font-weight:bold}
+.stat strong{display:block;font-size:20px;margin-top:5px}
+.lives{display:flex;justify-content:center;align-items:center;gap:7px;margin:12px 0 17px;font-size:23px}
+.heart{transition:transform .2s}
+.heart.lost{filter:grayscale(1);opacity:.2;transform:scale(.8)}
+.progress{height:6px;background:#edf0f4;border-radius:20px;overflow:hidden;margin-bottom:19px}
+.progress div{height:100%;width:0;background:#5489f5;border-radius:20px;transition:width .3s}
+.board-card{background:#f7f8fa;border:1px solid #edf0f3;border-radius:22px;padding:11px;box-shadow:0 8px 24px #1e2c3d0a}
+.board{display:grid;gap:5px;width:100%;aspect-ratio:1}
+.tile{background:#fff;border:1px solid #e9edf2;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5.5vw,31px);font-weight:900;cursor:pointer;user-select:none;transition:background .16s,transform .16s,opacity .2s}
+.tile:active{transform:scale(.88)}
+.tile.empty{background:#f0f2f5;border-color:#f0f2f5;cursor:default}
+.tile.ready{border-color:#cddcff;box-shadow:0 2px 7px #4d83ef14}
+.tile.hint{outline:3px solid #ffcb55;outline-offset:-3px;background:#fff9e8}
+.arrow-blue{color:#5085f5}
+.arrow-orange{color:#f39a42}
+.arrow-green{color:#36b987}
+.arrow-purple{color:#a477e8}
+.message{min-height:43px;display:flex;align-items:center;justify-content:center;text-align:center;color:#7d8794;font-size:13px;padding:9px 5px}
+.buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:8px}
+button{border:0;border-radius:13px;padding:14px 5px;font-size:13px;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.96)}
+.secondary{background:#f0f3f7;color:#475363}
+.primary{background:#5489f5;color:white}
+#next{display:none}
+.tip{text-align:center;color:#a1a8b2;font-size:11px;line-height:1.6;margin-top:20px}
+.overlay{position:fixed;inset:0;background:#17203366;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.modal{width:100%;max-width:330px;background:white;border-radius:23px;padding:27px 22px;text-align:center;box-shadow:0 18px 60px #0002}
+.trophy{font-size:43px;margin-bottom:10px}
+.modal h2{font-size:24px;margin:0 0 9px}
+.modal p{font-size:14px;color:#87909c;line-height:1.5;margin:0 0 18px}
+.modal button{width:100%;padding:15px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand">ARROW <span>ESCAPE</span></div>
+ <div class="tag">500 LEVELS</div>
+</header>
+
+<h1>Clear the arrows!</h1>
+<div class="subtitle">Find the free path and let every arrow escape.</div>
+
+<div class="stats">
+ <div class="stat"><small>Level</small><strong id="level">1</strong></div>
+ <div class="stat"><small>Moves</small><strong id="moves">0</strong></div>
+ <div class="stat"><small>Remaining</small><strong id="left">0</strong></div>
+</div>
+
+<div class="lives" id="lives" aria-label="3 lives">
+ <span class="heart">❤️</span>
+ <span class="heart">❤️</span>
+ <span class="heart">❤️</span>
+</div>
+
+<div class="progress"><div id="progress"></div></div>
+
+<div class="board-card"><div class="board" id="board"></div></div>
+<div class="message" id="message">Tap an arrow with a clear path.</div>
+
+<div class="buttons">
+ <button class="secondary" id="hint">💡 Hint</button>
+ <button class="secondary" id="restart">↻ Restart</button>
+ <button class="primary" id="next">Next →</button>
+</div>
+
+<div class="tip">500 puzzles • 3 lives per level<br>Progress saves automatically on this device.</div>
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="modal">
+  <div class="trophy" id="emoji">🏆</div>
+  <h2 id="modalTitle">Level Complete!</h2>
+  <p id="modalText">Amazing! You cleared the board.</p>
+  <button class="primary" id="continue">Continue →</button>
+ </div>
+</div>
+
+<script>
+const TOTAL=500;
+const boardEl=document.getElementById("board");
+const messageEl=document.getElementById("message");
+const overlay=document.getElementById("overlay");
+const nextBtn=document.getElementById("next");
+const colors=["arrow-blue","arrow-orange","arrow-green","arrow-purple"];
+const symbols={left:"←",right:"→",up:"↑",down:"↓"};
+const directions=["left","right","up","down"];
+
+let level=1,moves=0,cells=[],hintIndex=-1,won=false,failed=false,lives=3;
+
+try{
+ level=Math.max(1,Math.min(TOTAL,Number(localStorage.getItem("aeLevel"))||1));
+}catch(e){}
+
+function sizeForLevel(n){
+ return Math.min(8,5+Math.floor((n-1)/85));
+}
+
+function randomFor(seed){
+ let x=seed>>>0;
+ return ()=>{
+  x=(x+0x6D2B79F5)|0;
+  let t=x;
+  t=Math.imul(t^(t>>>15),t|1);
+  t^=t+Math.imul(t^(t>>>7),t|61);
+  return ((t^(t>>>14))>>>0)/4294967296;
+ };
+}
+
+/* Each arrow points toward one of its nearest board edges.
+   This guarantees a valid removal sequence from outer layers inward. */
+function createPuzzle(n){
+ const size=sizeForLevel(n);
+ const random=randomFor(n*7919+431);
+ const result=[];
+
+ for(let r=0;r<size;r++){
+  for(let c=0;c<size;c++){
+   const distances=[
+    {dir:"up",distance:r},
+    {dir:"down",distance:size-1-r},
+    {dir:"left",distance:c},
+    {dir:"right",distance:size-1-c}
+   ];
+   const nearest=Math.min(...distances.map(x=>x.distance));
+   const choices=distances.filter(x=>x.distance===nearest);
+   const chosen=choices[Math.floor(random()*choices.length)];
+
+   result.push({
+    direction:chosen.dir,
+    color:colors[Math.floor(random()*colors.length)],
+    removed:false
+   });
+  }
+ }
+ return result;
+}
+
+function clearPath(index){
+ const size=sizeForLevel(level);
+ const cell=cells[index];
+ if(!cell||cell.removed)return false;
+
+ let r=Math.floor(index/size),c=index%size;
+ let dr=0,dc=0;
+
+ if(cell.direction==="left")dc=-1;
+ if(cell.direction==="right")dc=1;
+ if(cell.direction==="up")dr=-1;
+ if(cell.direction==="down")dr=1;
+
+ r+=dr;c+=dc;
+
+ while(r>=0&&r<size&&c>=0&&c<size){
+  const other=cells[r*size+c];
+  if(other&&!other.removed)return false;
+  r+=dr;c+=dc;
+ }
+ return true;
+}
+
+function updateLives(){
+ document.querySelectorAll(".heart").forEach((heart,i)=>{
+  heart.classList.toggle("lost",i>=lives);
+ });
+}
+
+function draw(){
+ const size=sizeForLevel(level);
+ boardEl.style.gridTemplateColumns=`repeat(${size},1fr)`;
+ boardEl.innerHTML="";
+ let remaining=0;
+
+ cells.forEach((cell,index)=>{
+  const tile=document.createElement("div");
+  tile.className="tile";
+
+  if(!cell||cell.removed){
+   tile.classList.add("empty");
+  }else{
+   remaining++;
+   tile.textContent=symbols[cell.direction];
+   tile.classList.add(cell.color);
+   if(clearPath(index))tile.classList.add("ready");
+   if(index===hintIndex)tile.classList.add("hint");
+   tile.addEventListener("click",()=>tap(index));
+  }
+  boardEl.appendChild(tile);
+ });
+
+ document.getElementById("level").textContent=level;
+ document.getElementById("moves").textContent=moves;
+ document.getElementById("left").textContent=remaining;
+ document.getElementById("progress").style.width=(level/TOTAL*100)+"%";
+ updateLives();
+
+ if(remaining===0&&!won&&!failed)completeLevel();
+}
+
+function tap(index){
+ if(won||failed||!cells[index]||cells[index].removed)return;
+
+ if(!clearPath(index)){
+  lives--;
+  updateLives();
+
+  if(lives<=0){
+   failLevel();
+  }else{
+   messageEl.textContent="Blocked! You lost a heart. "+lives+" left.";
+  }
+  return;
+ }
+
+ cells[index].removed=true;
+ moves++;
+ hintIndex=-1;
+ messageEl.textContent="Great move! Keep going.";
+ draw();
+}
+
+function completeLevel(){
+ won=true;
+ try{
+  localStorage.setItem("aeLevel",Math.min(TOTAL,level+1));
+ }catch(e){}
+
+ nextBtn.style.display="block";
+ messageEl.textContent="Beautiful! Board cleared.";
+
+ document.getElementById("emoji").textContent="🏆";
+ document.getElementById("modalTitle").textContent=
+  level===TOTAL?"All 500 Levels Cleared!":"Level "+level+" Complete!";
+ document.getElementById("modalText").textContent=
+  level===TOTAL?"You are the ultimate Arrow Escape champion!":
+  "You cleared the puzzle in "+moves+" moves. Amazing work!";
+ document.getElementById("continue").textContent=
+  level===TOTAL?"Play Again":"Next Level →";
+ overlay.style.display="flex";
+}
+
+function failLevel(){
+ failed=true;
+ document.getElementById("emoji").textContent="💔";
+ document.getElementById("modalTitle").textContent="Level Failed!";
+ document.getElementById("modalText").textContent=
+  "You used all 3 lives. Don't give up. Try this level again!";
+ document.getElementById("continue").textContent="Retry Level";
+ overlay.style.display="flex";
+ messageEl.textContent="No lives left. Try again!";
+}
+
+function loadLevel(n){
+ level=Math.max(1,Math.min(TOTAL,n));
+ moves=0;
+ lives=3;
+ hintIndex=-1;
+ won=false;
+ failed=false;
+ nextBtn.style.display="none";
+ overlay.style.display="none";
+ cells=createPuzzle(level);
+
+ try{localStorage.setItem("aeLevel",level);}catch(e){}
+
+ messageEl.textContent="Tap an arrow with a clear path.";
+ draw();
+}
+
+document.getElementById("hint").onclick=()=>{
+ if(won||failed)return;
+ const index=cells.findIndex((cell,i)=>cell&&!cell.removed&&clearPath(i));
+ if(index<0)return;
+ hintIndex=index;
+ messageEl.textContent="Look for the highlighted arrow.";
+ draw();
+};
+
+document.getElementById("restart").onclick=()=>{
+ loadLevel(level);
+ messageEl.textContent="Level restarted. You have 3 lives.";
+};
+
+nextBtn.onclick=()=>{
+ if(level<TOTAL)loadLevel(level+1);
+};
+
+document.getElementById("continue").onclick=()=>{
+ if(failed)loadLevel(level);
+ else if(level===TOTAL)loadLevel(1);
+ else loadLevel(level+1);
+};
+
+loadLevel(level);
+</script>
+</body>
+</html>
