@@ -1,0 +1,568 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b09">
+<title>Game Guarden 🎮</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #080b09;
+  color: #f4f7f4;
+  font-family: Arial, sans-serif;
+  padding-bottom: 85px;
+}
+
+:root {
+  --green: #a3ff45;
+  --muted: #89928c;
+  --card: #121814;
+  --border: #263129;
+}
+
+header {
+  padding: 22px 18px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.logo span {
+  color: var(--green);
+}
+
+.tag {
+  color: var(--green);
+  border: 1px solid #344d29;
+  padding: 7px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.hero {
+  margin: 16px;
+  padding: 25px 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg,#19271b,#101511 75%);
+  border: 1px solid #2a3c2c;
+}
+
+.hero small {
+  color: var(--green);
+  letter-spacing: 2px;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.hero h1 {
+  font-size: 29px;
+  margin: 13px 0 8px;
+}
+
+.hero p {
+  color: #a9b3aa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.hero button {
+  background: var(--green);
+  border: none;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-weight: bold;
+  margin-top: 17px;
+  cursor: pointer;
+}
+
+.search {
+  margin: 20px 16px;
+}
+
+.search input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 15px;
+  border-radius: 12px;
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+.search input:focus {
+  border-color: var(--green);
+}
+
+.section {
+  padding: 5px 16px 18px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.section-head h2 {
+  font-size: 18px;
+}
+
+.section-head span {
+  color: var(--green);
+  font-size: 11px;
+}
+
+.categories {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.categories button {
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: #c4cec6;
+  border-radius: 20px;
+  padding: 9px 15px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.categories button.active {
+  background: var(--green);
+  color: #10150c;
+  border-color: var(--green);
+  font-weight: bold;
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+
+.game-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.game-art {
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  background: linear-gradient(145deg,#263b29,#111a13);
+}
+
+.game-info {
+  padding: 12px;
+}
+
+.game-info h3 {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.game-info p {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.game-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.play {
+  flex: 1;
+  background: var(--green);
+  border: none;
+  border-radius: 7px;
+  padding: 9px;
+  font-weight: bold;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.fav {
+  width: 34px;
+  border: 1px solid var(--border);
+  background: #1b241d;
+  color: white;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.empty {
+  grid-column: 1/-1;
+  text-align: center;
+  color: var(--muted);
+  padding: 35px 10px;
+}
+
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: #101611;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  padding: 13px 5px calc(13px + env(safe-area-inset-bottom));
+  z-index: 10;
+}
+
+nav button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+nav button.active {
+  color: var(--green);
+}
+
+nav b {
+  display: block;
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #000d;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-box {
+  background: #151e17;
+  border: 1px solid #344d29;
+  border-radius: 18px;
+  padding: 25px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+
+.modal-box h2 {
+  margin: 12px 0;
+}
+
+.modal-box p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.modal-box button {
+  background: var(--green);
+  padding: 11px 22px;
+  border: none;
+  border-radius: 8px;
+  margin-top: 18px;
+  font-weight: bold;
+}
+
+#tapTarget {
+  font-size: 55px;
+  margin: 20px;
+  cursor: pointer;
+}
+
+footer {
+  text-align: center;
+  color: #657067;
+  padding: 20px;
+  font-size: 11px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">GAME <span>GUARDEN</span> 🎮</div>
+  <div class="tag">FREE GAMING</div>
+</header>
+
+<section class="hero">
+  <small>WELCOME TO GAME GUARDEN</small>
+  <h1>Play More.<br>Explore More.</h1>
+  <p>Your gaming destination. Discover games, challenge yourself and enjoy the experience.</p>
+  <button onclick="showGames()">Explore Games →</button>
+</section>
+
+<div class="search">
+  <input id="searchInput" type="search"
+  placeholder="🔍 Search your favourite games..."
+  oninput="renderGames()">
+</div>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Categories</h2>
+    <span>EXPLORE</span>
+  </div>
+
+  <div class="categories" id="categories">
+    <button class="active" onclick="setCategory('All',this)">All Games</button>
+    <button onclick="setCategory('Arcade',this)">Arcade</button>
+    <button onclick="setCategory('Puzzle',this)">Puzzle</button>
+    <button onclick="setCategory('Action',this)">Action</button>
+    <button onclick="setCategory('Racing',this)">Racing</button>
+    <button onclick="setCategory('Sports',this)">Sports</button>
+  </div>
+</section>
+
+<section class="section" id="library">
+  <div class="section-head">
+    <h2 id="heading">Popular Games</h2>
+    <span id="gameCount">0 GAMES</span>
+  </div>
+  <div class="games" id="games"></div>
+</section>
+
+<footer>
+  GAME GUARDEN © 2026<br><br>
+  Play. Explore. Compete. Repeat.
+</footer>
+
+<nav>
+  <button class="active" onclick="home(this)">
+    <b>⌂</b>Home
+  </button>
+  <button onclick="allGames(this)">
+    <b>🎮</b>Games
+  </button>
+  <button onclick="favorites(this)">
+    <b>♥</b>Favorites
+  </button>
+  <button onclick="recent(this)">
+    <b>◷</b>Recent
+  </button>
+</nav>
+
+<div class="modal" id="modal">
+  <div class="modal-box" id="modalContent">
+    <div style="font-size:40px">🎮</div>
+    <h2>Game Guarden</h2>
+    <p>Game details will appear here.</p>
+    <button onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+const gameList = [
+  {id:1,name:"Tap Rush",category:"Arcade",icon:"👆",playable:true},
+  {id:2,name:"Brain Puzzle",category:"Puzzle",icon:"🧩"},
+  {id:3,name:"Space Battle",category:"Action",icon:"🚀"},
+  {id:4,name:"Speed Racer",category:"Racing",icon:"🏎️"},
+  {id:5,name:"Ball Challenge",category:"Sports",icon:"⚽"},
+  {id:6,name:"Memory Match",category:"Puzzle",icon:"🧠"},
+  {id:7,name:"Ninja Run",category:"Action",icon:"🥷"},
+  {id:8,name:"Neon Arcade",category:"Arcade",icon:"👾"}
+];
+
+let category = "All";
+let mode = "all";
+let favoriteIDs = [];
+let recentIDs = [];
+
+function renderGames() {
+  const query = document.getElementById("searchInput").value.toLowerCase();
+
+  let filtered = gameList.filter(g =>
+    g.name.toLowerCase().includes(query) &&
+    (category === "All" || g.category === category)
+  );
+
+  if(mode === "favorites")
+    filtered = filtered.filter(g => favoriteIDs.includes(g.id));
+
+  if(mode === "recent")
+    filtered = filtered.filter(g => recentIDs.includes(g.id));
+
+  document.getElementById("heading").textContent =
+    mode === "favorites" ? "Your Favorites" :
+    mode === "recent" ? "Recently Played" : "Popular Games";
+
+  document.getElementById("gameCount").textContent =
+    filtered.length + " GAMES";
+
+  document.getElementById("games").innerHTML =
+    filtered.length ? filtered.map(g => `
+      <div class="game-card">
+        <div class="game-art">${g.icon}</div>
+        <div class="game-info">
+          <h3>${g.name}</h3>
+          <p>${g.category} • ${g.playable ? "Playable Demo" : "Coming Soon"}</p>
+          <div class="game-actions">
+            <button class="play" onclick="playGame(${g.id})">PLAY →</button>
+            <button class="fav" onclick="toggleFavorite(${g.id})">
+              ${favoriteIDs.includes(g.id) ? "♥" : "♡"}
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join("") :
+    '<div class="empty">No games found. Try another search!</div>';
+}
+
+function setCategory(value,button) {
+  category = value;
+  mode = "all";
+  document.querySelectorAll(".categories button").forEach(b =>
+    b.classList.remove("active")
+  );
+  button.classList.add("active");
+  renderGames();
+}
+
+function toggleFavorite(id) {
+  favoriteIDs = favoriteIDs.includes(id)
+    ? favoriteIDs.filter(x => x !== id)
+    : [...favoriteIDs,id];
+  renderGames();
+}
+
+function playGame(id) {
+  const game = gameList.find(g => g.id === id);
+  recentIDs = [id,...recentIDs.filter(x => x !== id)];
+
+  if(game.playable) {
+    document.getElementById("modalContent").innerHTML = `
+      <div style="font-size:13px;color:#a3ff45">MINI GAME</div>
+      <h2>Tap Rush</h2>
+      <p>Tap the target as many times as you can in 10 seconds!</p>
+      <div id="tapTarget" onclick="tapScore()">🎯</div>
+      <h2 id="score">Score: 0</h2>
+      <p id="timer">Time: 10 seconds</p>
+      <button onclick="startTapGame()">START GAME</button>
+      <button onclick="closeModal()">EXIT</button>
+    `;
+    document.getElementById("modal").classList.add("show");
+  } else {
+    document.getElementById("modalContent").innerHTML = `
+      <div style="font-size:45px">${game.icon}</div>
+      <h2>${game.name}</h2>
+      <p>This game has not been added yet. Its playable game files will be connected in a future update.</p>
+      <button onclick="closeModal()">GOT IT</button>
+    `;
+    document.getElementById("modal").classList.add("show");
+  }
+}
+
+let score = 0;
+let seconds = 10;
+let timerID = null;
+
+function startTapGame() {
+  clearInterval(timerID);
+  score = 0;
+  seconds = 10;
+  document.getElementById("score").textContent = "Score: 0";
+  document.getElementById("timer").textContent = "Time: 10 seconds";
+
+  timerID = setInterval(() => {
+    seconds--;
+    document.getElementById("timer").textContent =
+      "Time: " + seconds + " seconds";
+
+    if(seconds <= 0) {
+      clearInterval(timerID);
+      document.getElementById("timer").textContent =
+        "Time's up! Final score: " + score;
+    }
+  },1000);
+}
+
+function tapScore() {
+  if(seconds <= 0) return;
+  score++;
+  document.getElementById("score").textContent = "Score: " + score;
+}
+
+function closeModal() {
+  clearInterval(timerID);
+  document.getElementById("modal").classList.remove("show");
+}
+
+function home(button) {
+  mode = "all";
+  category = "All";
+  document.getElementById("searchInput").value = "";
+  document.querySelectorAll(".categories button").forEach((b,i) =>
+    b.classList.toggle("active",i === 0)
+  );
+  setNav(button);
+  renderGames();
+}
+
+function allGames(button) {
+  home(button);
+}
+
+function favorites(button) {
+  mode = "favorites";
+  setNav(button);
+  renderGames();
+}
+
+function recent(button) {
+  mode = "recent";
+  setNav(button);
+  renderGames();
+}
+
+function setNav(button) {
+  document.querySelectorAll("nav button").forEach(b =>
+    b.classList.remove("active")
+  );
+  button.classList.add("active");
+}
+
+function showGames() {
+  document.getElementById("library").scrollIntoView({
+    behavior:"smooth"
+  });
+}
+
+renderGames();
+</script>
+
+</body>
+</html>
