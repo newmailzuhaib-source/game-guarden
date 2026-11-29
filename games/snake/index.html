@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b09">
+<title>Snake X | Game Guarden</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#080b09;color:#f4f7f4;
+ font-family:Arial,sans-serif;
+ min-height:100vh;padding:20px 15px;
+ display:flex;justify-content:center;
+}
+.app{width:100%;max-width:480px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-weight:900;font-size:20px}
+.logo span{color:#a3ff45}
+.back{background:#172019;border:1px solid #344037;color:white;padding:10px 13px;border-radius:9px}
+h1{font-size:29px;margin-bottom:7px}
+.subtitle{color:#89928c;font-size:13px;margin-bottom:22px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat{background:#121814;border:1px solid #29342c;border-radius:12px;padding:14px}
+.stat small{color:#89928c;font-size:11px}
+.stat strong{display:block;font-size:25px;color:#a3ff45;margin-top:5px}
+.board-wrap{position:relative;background:#101611;border:1px solid #344037;border-radius:15px;padding:8px}
+canvas{display:block;width:100%;aspect-ratio:1;background:#0b100c;border-radius:9px;touch-action:none}
+.overlay{position:absolute;inset:8px;background:#080b09df;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:9px;padding:20px}
+.overlay h2{font-size:25px;margin-bottom:10px}
+.overlay p{color:#aab4ac;font-size:13px;line-height:1.5}
+.primary{background:#a3ff45;border:0;color:#10150c;padding:13px 23px;border-radius:9px;font-weight:bold;margin-top:18px}
+.hidden{display:none!important}
+.actions{display:flex;gap:10px;margin-top:14px}
+.actions button{flex:1;padding:12px;border-radius:9px;border:1px solid #344037;background:#172019;color:white;font-weight:bold}
+.controls{margin:22px auto 0;display:grid;grid-template-columns:repeat(3,65px);grid-template-rows:repeat(2,55px);justify-content:center;gap:8px}
+.controls button{background:#172019;border:1px solid #344037;color:#a3ff45;border-radius:12px;font-size:23px;touch-action:manipulation}
+.controls button:active{background:#a3ff45;color:#080b09}
+.up{grid-column:2}.left{grid-column:1;grid-row:2}
+.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+.note{text-align:center;color:#68746b;font-size:11px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">GAME <span>GUARDEN</span> 🎮</div>
+ <button class="back" onclick="goBack()">← Back</button>
+</header>
+
+<h1>🐍 Snake X</h1>
+<p class="subtitle">Eat. Grow. Survive. Beat your high score.</p>
+
+<div class="stats">
+ <div class="stat"><small>YOUR SCORE</small><strong id="score">0</strong></div>
+ <div class="stat"><small>BEST SCORE</small><strong id="best">0</strong></div>
+</div>
+
+<div class="board-wrap">
+ <canvas id="board" width="360" height="360"></canvas>
+ <div class="overlay" id="overlay">
+  <div>
+   <h2 id="message">Ready to Play?</h2>
+   <p id="description">Collect food, grow your snake and avoid hitting the walls or yourself.</p>
+   <button class="primary" onclick="startGame()">START GAME</button>
+  </div>
+ </div>
+</div>
+
+<div class="actions">
+ <button onclick="togglePause()" id="pause">Ⅱ PAUSE</button>
+ <button onclick="resetGame()">↻ RESTART</button>
+</div>
+
+<div class="controls">
+ <button class="up" onclick="move('up')">▲</button>
+ <button class="left" onclick="move('left')">◀</button>
+ <button class="down" onclick="move('down')">▼</button>
+ <button class="right" onclick="move('right')">▶</button>
+</div>
+
+<p class="note">Use arrow keys, WASD or touch controls to play.</p>
+</div>
+
+<script>
+const canvas=document.getElementById("board");
+const ctx=canvas.getContext("2d");
+const SIZE=20,CELL=18;
+let snake,food,dir,nextDir,score,timer,running,paused,over;
+let best=Number(localStorage.getItem("snakeXBest")||0);
+
+document.getElementById("best").textContent=best;
+
+function randomFood(){
+ let p;
+ do{
+  p={x:Math.floor(Math.random()*SIZE),y:Math.floor(Math.random()*SIZE)};
+ }while(snake.some(s=>s.x===p.x&&s.y===p.y));
+ return p;
+}
+
+function init(){
+ snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];
+ dir="right";nextDir="right";
+ score=0;food=randomFood();
+ running=false;paused=false;over=false;
+ updateStats();draw();
+}
+
+function updateStats(){
+ document.getElementById("score").textContent=score;
+ document.getElementById("best").textContent=best;
+}
+
+function draw(){
+ ctx.clearRect(0,0,360,360);
+
+ ctx.strokeStyle="#18221a";
+ ctx.lineWidth=.5;
+ for(let i=0;i<=SIZE;i++){
+  ctx.beginPath();ctx.moveTo(i*CELL,0);
+  ctx.lineTo(i*CELL,360);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,i*CELL);
+  ctx.lineTo(360,i*CELL);ctx.stroke();
+ }
+
+ ctx.fillStyle="#ff6262";
+ ctx.beginPath();
+ ctx.arc(food.x*CELL+9,food.y*CELL+9,7,0,Math.PI*2);
+ ctx.fill();
+
+ snake.forEach((p,i)=>{
+  ctx.fillStyle=i===0?"#a3ff45":"#54b52d";
+  ctx.beginPath();
+  ctx.roundRect(p.x*CELL+1,p.y*CELL+1,16,16,5);
+  ctx.fill();
+ });
+
+ let head=snake[0];
+ ctx.fillStyle="#10150c";
+ if(dir==="right"||dir==="left"){
+  ctx.fillRect(head.x*CELL+6,head.y*CELL+5,2,2);
+  ctx.fillRect(head.x*CELL+6,head.y*CELL+11,2,2);
+ }else{
+  ctx.fillRect(head.x*CELL+5,head.y*CELL+6,2,2);
+  ctx.fillRect(head.x*CELL+11,head.y*CELL+6,2,2);
+ }
+}
+
+function move(d){
+ if(!running&&!over){return}
+ const opposite={up:"down",down:"up",left:"right",right:"left"};
+ if(d!==opposite[dir])nextDir=d;
+}
+
+function step(){
+ dir=nextDir;
+ const head={...snake[0]};
+ if(dir==="up")head.y--;
+ if(dir==="down")head.y++;
+ if(dir==="left")head.x--;
+ if(dir==="right")head.x++;
+
+ const ate=head.x===food.x&&head.y===food.y;
+ const body=ate?snake:snake.slice(0,-1);
+
+ if(head.x<0||head.y<0||head.x>=SIZE||head.y>=SIZE||
+ body.some(p=>p.x===head.x&&p.y===head.y)){
+  gameOver();return;
+ }
+
+ snake.unshift(head);
+ if(ate){
+  score+=10;
+  food=randomFood();
+  if(score>best){
+   best=score;
+   localStorage.setItem("snakeXBest",best);
+  }
+ }else snake.pop();
+
+ updateStats();draw();
+}
+
+function startGame(){
+ clearInterval(timer);
+ init();
+ running=true;
+ document.getElementById("overlay").classList.add("hidden");
+ document.getElementById("pause").textContent="Ⅱ PAUSE";
+ timer=setInterval(step,145);
+}
+
+function gameOver(){
+ clearInterval(timer);
+ running=false;over=true;
+ document.getElementById("message").textContent="GAME OVER";
+ document.getElementById("description").textContent="Final score: "+score+" • Best: "+best;
+ document.getElementById("overlay").classList.remove("hidden");
+ document.getElementById("overlay").querySelector("button").textContent="PLAY AGAIN";
+}
+
+function togglePause(){
+ if(!running)return;
+ paused=!paused;
+ if(paused){
+  clearInterval(timer);
+  document.getElementById("message").textContent="PAUSED";
+  document.getElementById("description").textContent="Take a break. Ready when you are.";
+  document.getElementById("overlay").classList.remove("hidden");
+  document.getElementById("overlay").querySelector("button").textContent="RESUME";
+  document.getElementById("overlay").querySelector("button").onclick=resume;
+  document.getElementById("pause").textContent="▶ RESUME";
+ }else resume();
+}
+
+function resume(){
+ paused=false;
+ document.getElementById("overlay").classList.add("hidden");
+ document.getElementById("overlay").querySelector("button").onclick=startGame;
+ timer=setInterval(step,Math.max(65,145-score));
+ document.getElementById("pause").textContent="Ⅱ PAUSE";
+}
+
+function resetGame(){
+ clearInterval(timer);
+ document.getElementById("overlay").classList.remove("hidden");
+ document.getElementById("message").textContent="Ready to Play?";
+ document.getElementById("description").textContent="Collect food, grow your snake and avoid hitting the walls or yourself.";
+ document.getElementById("overlay").querySelector("button").onclick=startGame;
+ document.getElementById("overlay").querySelector("button").textContent="START GAME";
+ init();
+}
+
+document.addEventListener("keydown",e=>{
+ const keys={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
+ if(keys[e.key]){e.preventDefault();move(keys[e.key]);}
+ if(e.key===" "){e.preventDefault();togglePause();}
+});
+
+function goBack(){
+ if(history.length>1)history.back();
+ else location.href="../../index.html";
+}
+
+init();
+</script>
+</body>
+</html>
