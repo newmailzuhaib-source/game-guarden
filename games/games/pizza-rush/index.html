@@ -1,0 +1,364 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pizza Rush! - Tycoon Empire</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Fredoka', sans-serif;
+            background-color: #1c1917;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .hud-pill {
+            background: rgba(255, 251, 235, 0.96);
+            border: 3px solid #92400e;
+            box-shadow: 0 4px 0 #78350f, 0 8px 16px rgba(0, 0, 0, 0.28);
+        }
+        .action-btn {
+            transition: transform 0.08s ease;
+        }
+        .action-btn:active {
+            transform: translateY(3px);
+        }
+        @keyframes pulseGold {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), 0 4px 0 #78350f; }
+            50% { box-shadow: 0 0 18px 6px rgba(250, 204, 21, 0.9), 0 4px 0 #78350f; }
+        }
+        .spin-ready {
+            animation: pulseGold 1.4s infinite;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD Bar -->
+    <div class="fixed top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-20">
+        <!-- Left: Cash & Store Info -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="hud-pill rounded-2xl px-3.5 py-1.5 flex items-center gap-2">
+                <span class="text-2xl">💵</span>
+                <span id="cashDisplay" class="text-lg sm:text-2xl font-bold text-emerald-700">$150</span>
+            </div>
+            <div class="hud-pill rounded-2xl px-3 py-1.5 hidden sm:flex items-center gap-2">
+                <span id="storeIcon" class="text-xl">🗽</span>
+                <div>
+                    <div id="storeName" class="text-xs font-bold text-amber-950 leading-tight">New York</div>
+                    <div id="storeMult" class="text-[11px] font-bold text-orange-600 leading-tight">1.0x Profit</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Rank & XP -->
+        <div class="hud-pill rounded-2xl px-3.5 py-1.5 hidden xl:flex items-center gap-2.5">
+            <span class="text-xl">👨‍🍳</span>
+            <div class="w-36">
+                <div class="flex justify-between text-xs font-bold text-amber-950">
+                    <span id="levelTitle">LVL 1 • Rookie</span>
+                    <span id="servedDisplay">0/6</span>
+                </div>
+                <div class="w-full h-2 bg-amber-200 rounded-full overflow-hidden mt-0.5">
+                    <div id="xpBarFill" class="h-full bg-orange-500 transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="spinBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-yellow-300 hover:bg-yellow-400">
+                <span class="text-base sm:text-lg">🎡</span>
+                <span id="spinBtnLabel">SPIN!</span>
+            </button>
+            <button id="skinsBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-pink-100 hover:bg-pink-200">
+                <span class="text-base sm:text-lg">👕</span>
+                <span class="hidden sm:inline">SKINS</span>
+            </button>
+            <button id="hrBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-amber-100 hover:bg-amber-200">
+                <span class="text-base sm:text-lg">👔</span>
+                <span>HR & UPGRADES</span>
+            </button>
+            <button id="mapBtn" class="action-btn hud-pill rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer bg-sky-100 hover:bg-sky-200">
+                <span class="text-base sm:text-lg">🌍</span>
+                <span>STORES</span>
+            </button>
+            <button id="bgmBtn" class="action-btn hud-pill rounded-2xl px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1 cursor-pointer" title="Switch Music / Mute">
+                <span id="bgmIcon" class="text-base sm:text-lg">🎵</span>
+                <span id="bgmLabel" class="hidden 2xl:inline">Marimba</span>
+            </button>
+            <button id="helpBtn" class="action-btn hud-pill rounded-2xl px-2.5 py-2 text-sm font-bold text-amber-950 cursor-pointer" title="Help & Settings">
+                ⚙️
+            </button>
+        </div>
+    </div>
+
+    <!-- Fever Rush / Active Powerup Pill -->
+    <div id="powerupHud" class="fixed top-20 left-1/2 -translate-x-1/2 hidden hud-pill rounded-full px-5 py-1.5 text-sm sm:text-base font-bold text-amber-950 bg-yellow-300 z-10 pointer-events-none">
+        🔥 FEVER RUSH ACTIVE! 2X TIPS!
+    </div>
+
+    <!-- Top-Left: Live Quest & Combo Streak -->
+    <div class="fixed top-20 left-2.5 flex flex-col gap-2 z-10 pointer-events-none">
+        <div id="questHud" class="hud-pill rounded-2xl px-3.5 py-2 flex items-center gap-2.5 max-w-[265px] sm:max-w-xs">
+            <span id="questIcon" class="text-2xl">🎯</span>
+            <div class="flex-1 min-w-0">
+                <div id="questTitle" class="text-xs sm:text-sm font-bold text-amber-950 truncate">Serve 5 Customers (0/5)</div>
+                <div class="flex items-center gap-2 mt-0.5">
+                    <div class="flex-1 h-2 bg-amber-200 rounded-full overflow-hidden">
+                        <div id="questBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                    <span id="questReward" class="text-[11px] font-bold text-emerald-700 whitespace-nowrap">+$150</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Combo Streak Meter -->
+        <div id="comboHud" class="hidden hud-pill rounded-2xl px-3.5 py-1.5 flex items-center gap-2 max-w-[240px] bg-orange-100">
+            <span class="text-xl">🔥</span>
+            <div class="flex-1">
+                <div class="flex justify-between text-xs font-bold text-orange-900">
+                    <span id="comboText">COMBO 2x</span>
+                    <span id="feverCountText">2/8 FEVER</span>
+                </div>
+                <div class="w-full h-1.5 bg-orange-200 rounded-full overflow-hidden mt-0.5">
+                    <div id="comboTimerBar" class="h-full bg-red-500" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Controls Hint -->
+    <div id="controlsHint" class="fixed bottom-3 left-3 hud-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-amber-950 z-10 pointer-events-none">
+        🕹️ Drag anywhere or WASD / Arrows
+    </div>
+
+    <!-- HR & Upgrades Modal -->
+    <div id="hrModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
+        <div class="bg-amber-50 border-4 border-amber-900 rounded-3xl w-full max-w-2xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-amber-400 border-b-4 border-amber-900 px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">👔</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-amber-950">HR Office & Store Upgrades</h2>
+                </div>
+                <button id="closeHr" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3.5 py-1.5 rounded-xl border-2 border-red-900 cursor-pointer">✕</button>
+            </div>
+            <div id="hrList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Chef Skins Wardrobe Modal -->
+    <div id="skinsModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
+        <div class="bg-pink-50 border-4 border-pink-900 rounded-3xl w-full max-w-xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-pink-400 border-b-4 border-pink-900 px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">👕</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-pink-950">Chef Wardrobe & Perks</h2>
+                </div>
+                <button id="closeSkins" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3.5 py-1.5 rounded-xl border-2 border-red-900 cursor-pointer">✕</button>
+            </div>
+            <div class="px-5 pt-3 text-xs sm:text-sm font-semibold text-pink-900">
+                Equip stylish chef outfits for permanent global speed and tip multipliers!
+            </div>
+            <div id="skinsList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Franchise World Map Modal -->
+    <div id="mapModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
+        <div class="bg-sky-50 border-4 border-sky-900 rounded-3xl w-full max-w-2xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-sky-400 border-b-4 border-sky-900 px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🌍</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-sky-950">Global Pizza Franchises</h2>
+                </div>
+                <button id="closeMap" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3.5 py-1.5 rounded-xl border-2 border-red-900 cursor-pointer">✕</button>
+            </div>
+            <div class="px-5 pt-3 text-xs sm:text-sm font-semibold text-sky-900">
+                Open new cities for massive permanent profit multipliers! Each city saves its own store progress.
+            </div>
+            <div id="franchiseList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Lucky Spin Wheel Modal -->
+    <div id="spinModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 z-30">
+        <div class="bg-amber-50 border-4 border-amber-900 rounded-3xl w-full max-w-md p-5 text-center shadow-2xl">
+            <div class="flex items-center justify-between border-b-2 border-amber-300 pb-2.5 mb-3">
+                <h2 class="text-xl font-bold text-amber-950">🎡 Lucky Pizza Spin Wheel</h2>
+                <button id="closeSpin" class="bg-red-500 text-white font-bold px-3 py-1 rounded-xl cursor-pointer">✕</button>
+            </div>
+            <div class="relative mx-auto w-64 h-64 my-2">
+                <canvas id="wheelCanvas" width="256" height="256" class="w-full h-full rounded-full shadow-lg"></canvas>
+                <div class="absolute -top-2 left-1/2 -translate-x-1/2 text-3xl drop-shadow">🔻</div>
+            </div>
+            <div id="spinResultText" class="text-sm font-bold text-amber-900 min-h-[24px] my-2">
+                Spin for Jackpot Cash, Fever Rush, or Free Upgrades!
+            </div>
+            <button id="triggerSpinBtn" class="action-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg border-b-4 border-emerald-800 cursor-pointer">
+                🎡 SPIN NOW (FREE)
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings & Help Modal -->
+    <div id="helpModal" class="fixed inset-0 bg-black/65 hidden items-center justify-center p-3 z-30">
+        <div class="bg-amber-50 border-4 border-amber-900 rounded-3xl w-full max-w-md p-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b-2 border-amber-300 pb-3 mb-3">
+                <h2 class="text-xl font-bold text-amber-950">🍕 How to Play & Settings</h2>
+                <button id="closeHelp" class="bg-red-500 text-white font-bold px-3 py-1 rounded-xl cursor-pointer">✕</button>
+            </div>
+            <ul class="space-y-2 text-sm text-amber-950 font-medium mb-4">
+                <li>🔥 <b>Ovens:</b> Oven #1 bakes Classic Pizzas; Oven #2 bakes <b>Golden Truffle Pizzas (2.5x Cash!)</b>.</li>
+                <li>📦 <b>Packaging Station:</b> Pack pizzas into <b>Boxes</b> for Drive-Thru cars (including <b>5x Golden Limos</b>) and Delivery Riders!</li>
+                <li>🥤 <b>Soda & Sides Bar:</b> Unlock for a <b>+40% Upsell Bonus</b> on every dine-in customer.</li>
+                <li>⚡ <b>Fever Rush & Mystery Crates:</b> Hit an 8x serve combo for Fever Rush, and grab falling <b>🎁 Gift Crates</b> & floor boosters!</li>
+            </ul>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t-2 border-amber-200">
+                <span class="text-xs font-bold text-emerald-700">💾 Auto-Save Active</span>
+                <button id="resetSaveBtn" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+                    🗑️ Reset Save Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-3 z-40">
+        <div class="bg-white border-4 border-red-800 rounded-3xl w-full max-w-sm p-5 text-center shadow-2xl">
+            <div class="text-4xl mb-2">⚠️</div>
+            <h3 class="text-lg font-bold text-stone-900 mb-1">Reset All Progress?</h3>
+            <p class="text-xs text-stone-600 mb-4">This will erase all cities, skins, cash, upgrades, and staff.</p>
+            <div class="flex justify-center gap-3">
+                <button id="cancelResetBtn" class="px-4 py-2 rounded-xl bg-stone-200 font-bold text-stone-800 cursor-pointer">Cancel</button>
+                <button id="confirmResetBtn" class="px-4 py-2 rounded-xl bg-red-600 font-bold text-white cursor-pointer">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    window.addEventListener('load', () => {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // ==========================================
+        // 1. WEB AUDIO PROCEDURAL BGM & SFX ENGINE
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.trackIndex = 0; // 0: Marimba Groove, 1: Chill Cafe, 2: Funky Rush, 3: Muted
+                this.step = 0;
+                this.timer = null;
+                this.started = false;
+                this.isFever = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+                if (!this.started && this.ctx) {
+                    this.started = true;
+                    this.startBgmLoop();
+                }
+            }
+
+            cycleTrack() {
+                this.init();
+                this.trackIndex = (this.trackIndex + 1) % 4;
+                const icons = ['🎵', '🎶', '🎷', '🔇'];
+                const labels = ['Marimba', 'Chill Cafe', 'Funky Rush', 'Muted'];
+                document.getElementById('bgmIcon').textContent = icons[this.trackIndex];
+                document.getElementById('bgmLabel').textContent = labels[this.trackIndex];
+            }
+
+            playNote(freq, duration, type = 'sine', vol = 0.055, delay = 0) {
+                if (!this.ctx || this.trackIndex === 3) return;
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            }
+
+            playSfx(freq1, freq2, dur = 0.12, type = 'triangle', vol = 0.085) {
+                if (!this.ctx || this.trackIndex === 3) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq1, now);
+                if (freq2) osc.frequency.exponentialRampToValueAtTime(freq2, now + dur);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + dur + 0.02);
+            }
+
+            pickup() { this.playSfx(460, 690, 0.08, 'sine', 0.08); }
+            pack() { this.playSfx(320, 640, 0.09, 'square', 0.06); }
+            drop() { this.playSfx(520, 380, 0.08, 'triangle', 0.08); }
+            serve() { this.playSfx(587, 880, 0.13, 'triangle', 0.09); }
+            cash() { this.playSfx(987, 1318, 0.10, 'sine', 0.07); }
+            trash() { this.playSfx(220, 110, 0.14, 'sawtooth', 0.06); }
+            honk() {
+                this.playNote(349.23, 0.12, 'sawtooth', 0.05, 0);
+                this.playNote(440.00, 0.18, 'sawtooth', 0.05, 0.14);
+            }
+            upgrade() {
+                this.playNote(523.25, 0.11, 'triangle', 0.09, 0);
+                this.playNote(659.25, 0.11, 'triangle', 0.09, 0.07);
+                this.playNote(783.99, 0.20, 'triangle', 0.10, 0.14);
+            }
+            fever() {
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+                    this.playNote(f, 0.16, 'triangle', 0.09, i * 0.06);
+                });
+            }
+
+            startBgmLoop() {
+                const tracks = [
+                    {
+                        mel: [523.25, 0, 659.25, 783.99, 659.25, 0, 587.33, 659.25, 523.25, 0, 392.00, 440.00, 523.25, 587.33, 659.25, 0],
+                        bass: [130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0, 130.81, 0, 164.81, 0, 174.61, 0, 196.00, 0],
+                        mType: 'sine', bType: 'triangle'
+                    },
+                    {
+                        mel: [440.00, 0, 523.25, 0, 659.25, 587.33, 523.25, 0, 392.00, 0, 493.88, 0, 587.33, 523.25, 493.88, 0],
+                        bass: [110.00, 0, 164.81, 0, 130.81, 0, 196.00, 0, 98.00, 0, 146.83, 0, 123.47, 0, 146.83, 0],
+                        mType: 'triangle', bType: 'sine'
+                    },
+                    {
+                        mel: [587.33, 587.33, 0, 698.46, 880.00, 0, 783.99, 698.46, 587.33, 0, 523.25, 587.3
